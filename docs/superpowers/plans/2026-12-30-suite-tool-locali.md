@@ -183,18 +183,18 @@ export function renameTo(name: string, ext: string): string
 
 **Files:** Create `scripts/postbuild.ts`, `scripts/postbuild.test.ts`, `public/_headers`, `app/routes/{privacy,licenses}.tsx`, `tests/e2e/privacy.spec.ts`.
 
-- [ ] CSP per pagina in un tag `meta`, con hash degli script in linea: `default-src 'self'; connect-src 'self' blob:; script-src 'self' 'wasm-unsafe-eval' <hash>; worker-src 'self' blob:; img-src 'self' blob: data:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'`.
-- [ ] `_headers`: `Cross-Origin-Opener-Policy: same-origin`, `Cross-Origin-Embedder-Policy: require-corp`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `Content-Security-Policy: frame-ancestors 'none'`.
-- [ ] `postbuild` fallisce se un file supera 26.214.400 byte o se una dipendenza di produzione è GPL o AGPL.
-- [ ] E2E su ogni tool: nessuna richiesta verso altri siti, nessuna richiesta con corpo, nessuna violazione CSP.
-- [ ] Commit `feat: privacy e licenze`.
+- [x] CSP per pagina in un tag `meta`, con hash degli script in linea: `default-src 'self'; connect-src 'self' blob:; script-src 'self' 'wasm-unsafe-eval' <hash>; worker-src 'self' blob:; img-src 'self' blob: data:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'`.
+- [x] `_headers`: `Cross-Origin-Opener-Policy: same-origin`, `Cross-Origin-Embedder-Policy: require-corp`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `Content-Security-Policy: frame-ancestors 'none'`.
+- [x] `postbuild` fallisce se un file supera 26.214.400 byte o se una dipendenza di produzione è GPL o AGPL.
+- [x] E2E su ogni tool: nessuna richiesta verso altri siti, nessuna richiesta con corpo, nessuna violazione CSP.
+- [x] Commit `feat: privacy e licenze`.
 
 ### Task 12: uso offline
 
-**Files:** Create `app/sw.ts`, `public/manifest.webmanifest`, icone; `tests/e2e/offline.spec.ts`.
+**Files:** Create `app/sw.js`, `public/manifest.webmanifest`, icone; `tests/e2e/offline.spec.ts`.
 
-- [ ] E2E: dopo la prima visita, senza rete, la home si apre e Converti immagine funziona se già usato. Una nuova versione non interrompe un'elaborazione: mostra "Aggiorna".
-- [ ] Commit `feat: uso offline`.
+- [x] E2E: dopo la prima visita, senza rete, la home si apre e Converti immagine funziona se già usato. Una nuova versione non interrompe un'elaborazione: mostra "Aggiorna".
+- [x] Commit `feat: uso offline`.
 
 ### Task 13: prima pubblicazione (serve l'utente)
 

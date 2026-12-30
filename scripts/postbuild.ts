@@ -1,7 +1,7 @@
-// Dopo la build: CSP nelle pagine, controllo di licenze e dimensioni, testi delle licenze, pagina 404.
+// Dopo la build: CSP nelle pagine, service worker, controllo di licenze e dimensioni, testi delle licenze, pagina 404.
 import { createHash } from 'node:crypto'
 import { existsSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { join, relative } from 'node:path'
 
 export const MAX_BYTES = 26_214_400 // limite per file di Cloudflare Pages
 
@@ -40,6 +40,20 @@ export function productionDependencies(): Dependency[] {
     .map(([path, p]) => ({ path, name: path.split('node_modules/').at(-1)!, version: p.version, license: p.license }))
 }
 
+const PRECACHE_MAX = 512 * 1024
+/** Struttura del sito (salvata alla prima visita) e motori (salvati al primo uso), come indirizzi pubblici. */
+export function splitFiles(files: { path: string; size: number }[]) {
+  const shell: string[] = []
+  const engines: string[] = []
+  for (const { path, size } of files) {
+    if (path === '/404.html' || path === '/_headers') continue
+    // Cloudflare serve le pagine con la barra finale: /it/index.html sarebbe un reindirizzamento
+    if (path.endsWith('.wasm') || size > PRECACHE_MAX) engines.push(path)
+    else shell.push(path.replace(/index\.html$/, ''))
+  }
+  return { shell, engines }
+}
+
 function licenseTexts(deps: Dependency[]): string {
   const texts = deps.map(({ path, name, version, license }) => {
     const file = readdirSync(path).find((f) => /^(licen[sc]e|copying)/i.test(f))
@@ -64,6 +78,14 @@ function main() {
   for (const path of files.filter((f) => f.endsWith('.html'))) writeFileSync(path, addCsp(readFileSync(path, 'utf8')))
   const big = tooBig(files.map((path) => ({ path, size: statSync(path).size })))
   if (big.length) throw new Error(`File oltre 25 MiB: ${big.join(', ')}`)
+
+  const template = readFileSync('app/sw.js', 'utf8')
+  const version = createHash('sha256').update(template)
+  for (const path of files.sort()) version.update(path).update(readFileSync(path))
+  const urls = files.map((path) => ({ path: `/${relative(root, path).replaceAll('\\', '/')}`, size: statSync(path).size }))
+  const build = JSON.stringify({ version: version.digest('hex').slice(0, 12), ...splitFiles(urls) })
+  writeFileSync(join(root, 'sw.js'), template.replace('= __BUILD__', () => `= ${build}`))
 }
 
-if (import.meta.main) main()
+// non import.meta.main: su Node più vecchi manca e la build finirebbe senza CSP, in silenzio
+if (process.argv[1]?.endsWith('postbuild.ts')) main()

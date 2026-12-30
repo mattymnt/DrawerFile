@@ -8,3 +8,6 @@
 # I worker non ereditano la CSP scritta nella pagina: qui passano i file dell'utente, quindi la ricevono dall'header.
 /assets/*
   Content-Security-Policy: default-src 'self'; connect-src 'self' blob:; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:
+
+/sw.js
+  Content-Security-Policy: default-src 'self'; connect-src 'self'

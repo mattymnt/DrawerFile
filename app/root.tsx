@@ -1,6 +1,7 @@
 import { Links, Meta, Outlet, Scripts, ScrollRestoration, useLocation } from 'react-router'
 import { useEffect } from 'react'
 import { themeScript } from './components/ThemeToggle'
+import { UpdateBanner } from './components/UpdateBanner'
 import { langFromPath } from './core/i18n'
 import './app.css'
 
@@ -11,7 +12,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <link rel="icon" href="data:," />
+        <link rel="icon" href="/icons/icon.svg" type="image/svg+xml" />
+        <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+        <link rel="manifest" href="/manifest.webmanifest" />
         <Meta />
         <Links />
       </head>
@@ -33,5 +36,5 @@ export default function App() {
     addEventListener('drop', stop)
     return () => { removeEventListener('dragover', stop); removeEventListener('drop', stop) }
   }, [])
-  return <Outlet />
+  return <><Outlet /><UpdateBanner /></>
 }

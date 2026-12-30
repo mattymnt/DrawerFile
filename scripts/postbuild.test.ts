@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { expect, test } from 'vitest'
-import { addCsp, isForbidden, MAX_BYTES, tooBig } from './postbuild'
+import { addCsp, isForbidden, MAX_BYTES, splitFiles, tooBig } from './postbuild'
 
 test('la CSP contiene gli hash dei soli script in linea e precede tutti gli script', () => {
   const html = '<html><head><meta charSet="utf-8"/><script>a("$&")</script><script type="module" src="/x.js"></script></head><body><script type="module">b()</script></body></html>'
@@ -23,4 +23,12 @@ test('licenze: GPL e AGPL no, LGPL e doppia licenza sì, sconosciuta no', () => 
 
 test('limite per file: 25 MiB esatti passano', () => {
   expect(tooBig([{ path: 'a', size: MAX_BYTES }, { path: 'b', size: MAX_BYTES + 1 }])).toEqual(['b'])
+})
+
+test('offline: subito la struttura, i motori solo dopo il primo uso', () => {
+  const size = 1000
+  expect(splitFiles([
+    { path: '/index.html', size }, { path: '/it/index.html', size }, { path: '/404.html', size }, { path: '/_headers', size },
+    { path: '/assets/a.js', size }, { path: '/assets/heic.js', size: 2_000_000 }, { path: '/assets/a.wasm', size },
+  ])).toEqual({ shell: ['/', '/it/', '/assets/a.js'], engines: ['/assets/heic.js', '/assets/a.wasm'] })
 })

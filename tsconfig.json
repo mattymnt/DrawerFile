@@ -1,5 +1,5 @@
 {
-  "include": ["app", "tests", ".react-router/types/**/*", "*.ts"],
+  "include": ["app", "tests", "scripts", ".react-router/types/**/*", "*.ts"],
   "compilerOptions": {
     "lib": ["DOM", "DOM.Iterable", "ES2023"],
     "types": ["node", "vite/client"],
@@ -10,6 +10,7 @@
     "rootDirs": [".", "./.react-router/types"],
     "strict": true,
     "noEmit": true,
+    "allowImportingTsExtensions": true,
     "skipLibCheck": true,
     "verbatimModuleSyntax": true
   }

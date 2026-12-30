@@ -42,6 +42,8 @@ const it = {
   themeDark: 'scuro',
   notFound: 'Questa pagina non esiste',
   backHome: 'Torna agli strumenti',
+  privacy: 'Privacy',
+  licenses: 'Licenze',
   errUnreadable: 'Non riesco a leggere questo file. Controlla che si apra sul tuo dispositivo e che sia del formato giusto.',
   errTooLarge: 'L’immagine è troppo grande (oltre 100 megapixel). Usane una più piccola.',
   errNoSpace: 'Non c’è abbastanza spazio libero sul dispositivo.',
@@ -91,6 +93,8 @@ const en: Record<MessageKey, string> = {
   themeDark: 'dark',
   notFound: 'This page does not exist',
   backHome: 'Back to the tools',
+  privacy: 'Privacy',
+  licenses: 'Licenses',
   errUnreadable: 'This file can’t be read. Check that it opens on your device and has the right format.',
   errTooLarge: 'The image is too large (over 100 megapixels). Use a smaller one.',
   errNoSpace: 'There isn’t enough free space on your device.',
@@ -99,6 +103,9 @@ const en: Record<MessageKey, string> = {
 }
 export const messages = { it, en }
 export const langs: Lang[] = ['it', 'en']
+
+export const privacyPath = (lang: Lang) => `/${lang}/privacy/`
+export const licensesPath = (lang: Lang) => (lang === 'it' ? '/it/licenze/' : '/en/licenses/')
 
 export const t = (lang: Lang, key: MessageKey): string => messages[lang][key]
 

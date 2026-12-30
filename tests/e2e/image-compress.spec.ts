@@ -33,7 +33,7 @@ async function download(page: Page) {
 }
 const size = (page: Page, bytes: Buffer) =>
   page.evaluate(async (b64) => {
-    const bmp = await createImageBitmap(await (await fetch(`data:application/octet-stream;base64,${b64}`)).blob())
+    const bmp = await createImageBitmap(new Blob([Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))]))
     return [bmp.width, bmp.height]
   }, bytes.toString('base64'))
 

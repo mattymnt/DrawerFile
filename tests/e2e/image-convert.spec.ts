@@ -23,7 +23,7 @@ async function download(page: Page) {
 /** dimensioni e colore dell'angolo in alto a sinistra */
 const inspect = (page: Page, bytes: Buffer) =>
   page.evaluate(async (b64) => {
-    const bmp = await createImageBitmap(await (await fetch(`data:application/octet-stream;base64,${b64}`)).blob())
+    const bmp = await createImageBitmap(new Blob([Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))]))
     const c = new OffscreenCanvas(bmp.width, bmp.height).getContext('2d')!
     c.drawImage(bmp, 0, 0)
     return { w: bmp.width, h: bmp.height, corner: [...c.getImageData(0, 0, 1, 1).data] }
@@ -73,6 +73,7 @@ test('più file danno anche uno ZIP', async ({ page }) => {
 })
 
 test('tutto si fa da tastiera', async ({ page }) => {
+  page.on('filechooser', () => {}) // attiva subito l'intercettazione: con il solo waitForEvent a volte arriva dopo l'Invio
   await open(page)
   await page.getByRole('button', { name: /Scegli/ }).focus()
   const chooser = page.waitForEvent('filechooser')

@@ -1,0 +1,69 @@
+// Dopo la build: CSP nelle pagine, controllo di licenze e dimensioni, testi delle licenze, pagina 404.
+import { createHash } from 'node:crypto'
+import { existsSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+
+export const MAX_BYTES = 26_214_400 // limite per file di Cloudflare Pages
+
+export function addCsp(html: string): string {
+  const hashes = [...html.matchAll(/<script(?![^>]*\ssrc=)[^>]*>([\s\S]*?)<\/script>/g)]
+    .map(([, code]) => `'sha256-${createHash('sha256').update(code).digest('base64')}'`)
+  const policy = [
+    "default-src 'self'",
+    "connect-src 'self' blob:",
+    ["script-src 'self' 'wasm-unsafe-eval'", ...new Set(hashes)].join(' '),
+    "worker-src 'self' blob:",
+    "img-src 'self' blob: data:",
+    "media-src 'self' blob:",
+    "style-src 'self' 'unsafe-inline'",
+    "object-src 'none'",
+    "base-uri 'none'",
+    "form-action 'none'",
+  ].join('; ')
+  const charset = /<meta charset="utf-8"\s*\/?>/i
+  if (!charset.test(html)) throw new Error('Pagina senza <meta charset>: non so dove mettere la CSP')
+  return html.replace(charset, (tag) => `${tag}<meta http-equiv="Content-Security-Policy" content="${policy}"/>`)
+}
+
+/** Vietata se ogni alternativa ("A OR B") contiene GPL o AGPL. LGPL è ammessa; una licenza non dichiarata no. */
+export const isForbidden = (license?: string) =>
+  !license || license.split(/\sOR\s/i).every((part) => /(^|[^L])GPL/i.test(part))
+
+export const tooBig = (files: { path: string; size: number }[]) =>
+  files.filter((f) => f.size > MAX_BYTES).map((f) => f.path)
+
+export type Dependency = { path: string; name: string; version: string; license?: string }
+export function productionDependencies(): Dependency[] {
+  const { packages } = JSON.parse(readFileSync('package-lock.json', 'utf8'))
+  return Object.entries<any>(packages)
+    .filter(([path, p]) => path && !p.dev && !p.devOptional)
+    .map(([path, p]) => ({ path, name: path.split('node_modules/').at(-1)!, version: p.version, license: p.license }))
+}
+
+function licenseTexts(deps: Dependency[]): string {
+  const texts = deps.map(({ path, name, version, license }) => {
+    const file = readdirSync(path).find((f) => /^(licen[sc]e|copying)/i.test(f))
+    if (!file) throw new Error(`Manca il testo della licenza di ${name}`)
+    return [`${name} ${version} (${license})`, readFileSync(join(path, file), 'utf8')]
+  })
+  for (const file of readdirSync('scripts/licenses')) texts.push([file.replace('.txt', ''), readFileSync(join('scripts/licenses', file), 'utf8')])
+  return texts.map(([title, text]) => `${'='.repeat(72)}\n${title}\n${'='.repeat(72)}\n\n${text.trim()}\n`).join('\n')
+}
+
+function main() {
+  const root = 'build/client'
+  const deps = productionDependencies()
+  const forbidden = deps.filter((d) => isForbidden(d.license))
+  if (forbidden.length) throw new Error(`Licenze non ammesse: ${forbidden.map((d) => `${d.name} (${d.license})`).join(', ')}`)
+  writeFileSync(join(root, 'licenses.txt'), licenseTexts(deps))
+
+  // senza 404.html Cloudflare risponde a ogni indirizzo sbagliato con la pagina iniziale, anche al posto di uno script
+  if (existsSync(join(root, '__spa-fallback.html'))) renameSync(join(root, '__spa-fallback.html'), join(root, '404.html'))
+
+  const files = readdirSync(root, { recursive: true, withFileTypes: true }).filter((f) => f.isFile()).map((f) => join(f.parentPath, f.name))
+  for (const path of files.filter((f) => f.endsWith('.html'))) writeFileSync(path, addCsp(readFileSync(path, 'utf8')))
+  const big = tooBig(files.map((path) => ({ path, size: statSync(path).size })))
+  if (big.length) throw new Error(`File oltre 25 MiB: ${big.join(', ')}`)
+}
+
+if (import.meta.main) main()

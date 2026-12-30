@@ -13,5 +13,5 @@ async function toolPages() {
 
 export default {
   ssr: false,
-  prerender: async () => ['/', '/it', '/en', ...(await toolPages())],
+  prerender: async () => ['/', '/it', '/en', '/it/privacy', '/en/privacy', '/it/licenze', '/en/licenses', ...(await toolPages())],
 } satisfies Config

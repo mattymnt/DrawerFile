@@ -1,5 +1,5 @@
 import { Link } from 'react-router'
-import { t } from '../core/i18n'
+import { licensesPath, privacyPath, t } from '../core/i18n'
 import type { Lang } from '../core/types'
 import { ThemeToggle } from './ThemeToggle'
 
@@ -19,6 +19,10 @@ export function Page({ lang, otherPath, children }: { lang: Lang; otherPath: str
         <ThemeToggle lang={lang} />
       </header>
       <main id="main" className="wrap pb-20">{children}</main>
+      <footer className="wrap flex flex-wrap gap-x-6 border-t border-(--hair) py-4">
+        <Link to={privacyPath(lang)} className="flex min-h-11 items-center underline">{t(lang, 'privacy')}</Link>
+        <Link to={licensesPath(lang)} className="flex min-h-11 items-center underline">{t(lang, 'licenses')}</Link>
+      </footer>
     </>
   )
 }

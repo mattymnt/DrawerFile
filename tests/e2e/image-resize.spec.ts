@@ -29,7 +29,7 @@ async function resize(page: Page, choose: () => Promise<void>) {
   const d = await wait
   expect(d.suggestedFilename()).toBe('fasce.png')
   return page.evaluate(async (b64) => {
-    const bmp = await createImageBitmap(await (await fetch(`data:image/png;base64,${b64}`)).blob())
+    const bmp = await createImageBitmap(new Blob([Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))]))
     const c = new OffscreenCanvas(bmp.width, bmp.height).getContext('2d')!
     c.drawImage(bmp, 0, 0)
     const at = (x: number) => [...c.getImageData(x, 0, 1, 1).data.slice(0, 3)]

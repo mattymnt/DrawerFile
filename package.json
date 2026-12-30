@@ -13,8 +13,13 @@
     "typecheck": "react-router typegen && tsc"
   },
   "dependencies": {
+    "@jsquash/avif": "^2.1.1",
+    "@jsquash/webp": "^1.5.0",
     "@react-router/node": "^8.5.5",
+    "fflate": "^0.8.4",
     "isbot": "^5.2.11",
+    "libheif-js": "^1.23.7",
+    "lucide-react": "^1.97.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router": "^8.5.5"

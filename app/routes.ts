@@ -4,4 +4,5 @@ export default [
   index('routes/redirect.tsx'),
   route('it', 'routes/home.tsx', { id: 'home-it' }),
   route('en', 'routes/home.tsx', { id: 'home-en' }),
+  route(':lang/:slug', 'routes/tool.tsx'),
 ] satisfies RouteConfig

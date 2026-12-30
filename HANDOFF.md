@@ -2,11 +2,11 @@
 
 **Obiettivo:** prima versione del sito con 12 tool. Design: `docs/superpowers/specs/2026-12-30-suite-tool-locali-design.md`.
 
-**Fatto:** design e piano approvati, prove riuscite. Fase 1: Task 2-4 completi (branch `fase-1`, esecuzione tutta in chat, review unica a fine lavoro). Task 5: tre mockup in `docs/mockups/` (A Banco, B Cassettiera, C Tavolo).
+**Fatto:** design e piano approvati. Stile scelto: **B Cassettiera** (colori pieni per categoria, Gabarito + Figtree, `app/app.css`). Task 2-8 tranne le parti rinviate: base, registro, worker, stile e tema, pagina comune dei tool, home, tool "Converti immagine". Branch `fase-1`.
 
 **Da fare:**
-1. L'utente sceglie lo stile.
-2. Finire il Task 5 (variabili CSS, layout, tema, font in `public/fonts`), poi Task 6-13. Stop al 13 (nome e pubblicazione).
+1. Task 9 (comprimi) e 10 (ridimensiona), poi 11 (privacy/CSP), 12 (offline), 13 (nome e pubblicazione, serve l'utente).
+2. Review unica di tutto il branch a fine fase.
 
 **Decisioni e perché:**
 - Progetto nuovo, non fork di OmniTools: grafica e struttura libere (scelta dell'utente).
@@ -17,6 +17,6 @@
 - Sfondo con U²-Netp (4,4 MB): BiRefNet lite esaurisce la memoria del browser.
 - Niente download da YouTube; estensione come progetto separato.
 
-**Aperti:** nome, stile visivo. Prove fatte solo su Edge: mancano Firefox, Safari e telefoni. Percorsi molto lunghi su Windows fanno fallire alcune librerie.
+**Aperti:** nome (in pagina c'è il segnaposto "tool locali"). Link GitHub e sitemap quando esistono repository e dominio. CI mai eseguita. Prove fatte solo su Edge: mancano Firefox, Safari e telefoni. Percorsi molto lunghi su Windows fanno fallire alcune librerie.
 
 **Come verificare:** `npm run typecheck && npm test && npm run build && npm run test:e2e` (in locale su Edge). Registro dei lavori: `.superpowers/sdd/2026-12-30-suite-tool-locali/progress.md`.

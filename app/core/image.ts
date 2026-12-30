@@ -2,10 +2,10 @@ import { ToolError } from './types'
 
 export type ImageFormat = 'png' | 'jpg' | 'webp' | 'avif'
 const MAX_PIXELS = 100_000_000
-const checkSize = (w: number, h: number) => {
+export const checkSize = (w: number, h: number) => {
   if (w * h > MAX_PIXELS) throw new ToolError('too-large')
 }
-const isHeic = async (file: File) => /ftyp(heic|heix|hevc|mif1|msf1|heim|heis)/.test(await file.slice(4, 12).text())
+export const isHeic = async (file: File) => /ftyp(heic|heix|hevc|mif1|msf1|heim|heis)/.test(await file.slice(4, 12).text())
 
 /** Formato letto dal contenuto, non dal nome. Le animazioni si rifiutano: resterebbe un solo fotogramma. */
 export async function sniffImage(file: File): Promise<ImageFormat> {

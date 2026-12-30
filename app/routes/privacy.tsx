@@ -7,7 +7,7 @@ const email = 'drawerfile.handwoven114@slmails.com'
 const content = {
   it: {
     title: 'Privacy',
-    contact: ['Chi gestisce il sito', 'DrawerFile è gestito da ArKmatty. Per domande sulla privacy scrivi a'],
+    contact: ['Chi gestisce il sito', 'DrawerFile è gestito da mattymnt. Per domande sulla privacy scrivi a'],
     description: 'I tuoi file non vengono caricati da nessuna parte: gli strumenti lavorano dentro il browser.',
     sections: [
       ['I tuoi file', 'Gli strumenti lavorano dentro il browser. I file non vengono caricati su nessun server e noi non possiamo vederli. Quando chiudi o ricarichi la pagina, i file aperti e i risultati non scaricati spariscono.'],
@@ -19,7 +19,7 @@ const content = {
   },
   en: {
     title: 'Privacy',
-    contact: ['Who runs the site', 'DrawerFile is run by ArKmatty. For privacy questions write to'],
+    contact: ['Who runs the site', 'DrawerFile is run by mattymnt. For privacy questions write to'],
     description: 'Your files are never uploaded anywhere: the tools work inside your browser.',
     sections: [
       ['Your files', 'The tools work inside your browser. Files are not uploaded to any server and we cannot see them. When you close or reload the page, open files and results you have not downloaded are gone.'],

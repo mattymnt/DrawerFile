@@ -1,0 +1,22 @@
+<!doctype html><html lang="it"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>A · Banco</title><link rel="stylesheet" href="base.css"><style>
+:root{--bg:#eef2f6;--card:#fff;--ink:#101c33;--line:#b9c4d6;--accent:#1d4ed8;--on:#fff;--soft:#dbe6ff;--focus:#d9480f;--r:10px}
+[data-theme=dark]{--bg:#0e1626;--card:#17223a;--ink:#eaf0fb;--line:#3a4a6b;--accent:#8fb0ff;--on:#0b1530;--soft:#1f3056;--focus:#ffb020}
+body{background:var(--bg);color:var(--ink);font:17px/1.55 Atkinson,sans-serif}
+h1,h2,header b{font-family:Bricolage}h1{font-size:clamp(34px,6vw,62px);line-height:1.05;letter-spacing:-.02em;margin:24px 0 20px}
+.sent{display:flex;flex-wrap:wrap;gap:12px;align-items:center;font:600 clamp(20px,3vw,28px) Bricolage;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px}
+.sent select,#q{min-height:52px;border:2px solid var(--accent);background:var(--soft);border-radius:var(--r);padding:0 14px}
+.drop{margin-top:14px;border:2px dashed var(--accent);border-radius:18px;padding:30px;text-align:center}
+.drop .go{display:inline-block;margin-bottom:6px}
+.bar{display:flex;gap:12px;flex-wrap:wrap;margin:44px 0 8px;justify-content:space-between}#q{border-width:1px;font-size:17px;min-width:260px}
+.rows{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));column-gap:32px}
+.rows button{text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:14px 4px}.rows button:hover{background:var(--soft)}.rows strong{display:block;font:600 20px Bricolage}
+.work{display:grid;grid-template-columns:1.2fr 1fr;gap:28px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:24px;margin-bottom:40px}
+@media(max-width:720px){.work{grid-template-columns:1fr}}
+</style><body><script src="base.js"></script><script>
+document.body.insertAdjacentHTML("afterbegin",header()+`<main><div id="home"><h1>Cambia formato ai tuoi file.<br>Senza mandarli a nessuno.</h1>
+<div class="sent">Da <select aria-label="Formato di partenza"><option>HEIC</option><option>PNG</option><option>MOV</option></select> a <select aria-label="Formato di arrivo"><option>JPG</option><option>WebP</option><option>MP4</option></select><button class="go" onclick="go(\x27tool\x27)">Scegli il file</button></div>
+<div class="drop" onclick="go(\x27tool\x27)">Oppure trascina qui un file: ti mostro cosa puoi farci.</div>
+<div class="bar"><input id="q" type="search" placeholder="Cerca: heic, mp3, pdf" aria-label="Cerca" oninput="filter()">${filters()}</div>
+<div class="rows">${T.map(t=>`<button ${attrs(t)}><strong>${t[1]}</strong>${t[2]}</button>`).join("")}</div><p id="none" hidden>Nessuno strumento trovato.</p></div>
+<div id="tool" hidden><h1>Converti immagine</h1><div class="work"><div><div class="thumb"></div><p>vacanza.heic, 3,4 MB</p></div>${options}</div>${help}</div></main>`);
+start()</script>

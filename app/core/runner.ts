@@ -1,0 +1,28 @@
+import type { Request, Response } from './serve-worker'
+import { ToolError, type OnProgress, type OutputFile } from './types'
+
+type Options = { onProgress: OnProgress; signal: AbortSignal }
+
+export const runTool = (id: string, files: File[], options: unknown, opts: Options) =>
+  runInWorker(new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' }), id, files, options, opts)
+
+// Un worker per operazione: annullare significa terminarlo, anche se è occupato.
+export function runInWorker(worker: Worker, id: string, files: File[], options: unknown, { onProgress, signal }: Options): Promise<OutputFile[]> {
+  return new Promise((resolve, reject) => {
+    const finish = (settle: () => void) => {
+      signal.removeEventListener('abort', abort)
+      worker.terminate()
+      settle()
+    }
+    const abort = () => finish(() => reject(new DOMException('Annullato', 'AbortError')))
+    if (signal.aborted) return abort()
+    signal.addEventListener('abort', abort)
+    worker.onerror = () => finish(() => reject(new ToolError('unknown')))
+    worker.onmessage = ({ data }: MessageEvent<Response>) => {
+      if (data.type === 'progress') onProgress(data.progress)
+      else if (data.type === 'done') finish(() => resolve(data.files))
+      else finish(() => reject(new ToolError(data.code)))
+    }
+    worker.postMessage({ id, files, options } satisfies Request)
+  })
+}

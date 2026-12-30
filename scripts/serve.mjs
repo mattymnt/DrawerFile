@@ -3,7 +3,8 @@ import { createServer } from 'node:http'
 import { readFile, stat } from 'node:fs/promises'
 import { extname, join, normalize, sep } from 'node:path'
 
-const root = join(process.cwd(), 'build', 'client')
+const [dir = 'client', port = '4173'] = process.argv.slice(2)
+const root = join(process.cwd(), 'build', dir)
 const types = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript',
   '.css': 'text/css', '.json': 'application/json', '.wasm': 'application/wasm',
@@ -25,4 +26,4 @@ createServer(async (req, res) => {
   } catch {
     res.writeHead(404).end('not found')
   }
-}).listen(4173, '127.0.0.1')
+}).listen(Number(port), '127.0.0.1')

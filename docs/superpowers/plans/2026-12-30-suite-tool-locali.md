@@ -204,6 +204,44 @@ export function renameTo(name: string, ext: string): string
 
 ---
 
+## Fase 1b: aggiunte dall'analisi dei concorrenti (dopo la pubblicazione, prima della Fase 2)
+
+Approvate il 2026-12-30. L'ordine è quello di esecuzione.
+
+### Task 26: pagina "HEIC in JPG"
+
+- [ ] `app/tools/heic-to-jpg/` che riusa l'elaborazione di Converti immagine; accetta solo HEIC/HEIF, con testi e FAQ propri.
+- [ ] Test: un HEIC diventa un JPG; slug IT ed EN. Commit.
+
+### Task 27: dire che i metadati spariscono
+
+- [ ] FAQ IT ed EN in Converti e Comprimi: posizione GPS e altri metadati non passano nel risultato. Prima verificarlo per ogni formato di uscita (PNG compresso compreso).
+- [ ] Test: un JPG con EXIF/GPS esce senza. Commit.
+
+### Task 28: passo successivo dopo il risultato
+
+- [ ] Nella pagina del risultato, link agli strumenti che accettano quel file, passando il risultato senza ricaricarlo (`app/core/session.ts`).
+- [ ] Test: converti → comprimi senza scegliere di nuovo il file. Commit.
+
+### Task 29: dimensione desiderata in KB (Comprimi)
+
+- [ ] Campo facoltativo "Dimensione massima"; si cerca la qualità più alta che ci sta. Obiettivo irraggiungibile: segnalato.
+- [ ] Test: il risultato non supera l'obiettivo. Commit.
+
+### Task 30: ritaglia e ruota
+
+- [ ] `app/tools/image-crop/`: riquadro libero e formati pronti, rotazione a 90°, usabile da tastiera. Commit.
+
+### Task 31: JPG in PDF
+
+- [ ] `app/tools/image-to-pdf/` con pdf-lib: più immagini, ordine delle pagine, A4 o dimensione dell'immagine, margini. Commit.
+
+### Task 32: PDF in JPG
+
+- [ ] `app/tools/pdf-to-image/` con pdf.js (Apache-2.0): tutte le pagine o intervalli, ZIP. PDF protetto: messaggio specifico. Commit.
+
+---
+
 ## Fase 2: video, audio e PDF
 
 ### Task 14: base per i media

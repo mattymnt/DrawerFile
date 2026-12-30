@@ -3,7 +3,7 @@ import { assertUnique, getTool, searchTools, toolPaths, toolsForFiles, tools } f
 import type { ToolMeta, ToolText } from './types'
 
 const text = (slug: string, title: string, keywords: string[] = []): ToolText => ({
-  slug, title, keywords, description: `${title}.`, steps: ['a', 'b', 'c'], faq: [],
+  slug, title, keywords, description: `${title}.`, action: 'x', steps: ['a', 'b', 'c'], faq: [],
 })
 const fake = (id: string, accept: string[], multiple: boolean, title: string, keywords: string[] = []): ToolMeta => ({
   id, accept, multiple, category: 'image',

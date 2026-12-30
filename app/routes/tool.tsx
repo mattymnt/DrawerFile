@@ -1,6 +1,7 @@
 import { Check, Download, FileIcon, TriangleAlert } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useParams, Link, type MetaFunction } from 'react-router'
+import { Compare } from '../components/Compare'
 import { DropZone } from '../components/DropZone'
 import { Page } from '../components/Layout'
 import { formatSize, uniqueNames, zipFiles } from '../core/download'
@@ -25,11 +26,12 @@ export const meta: MetaFunction = ({ location, params }) => {
 const errorText: Partial<Record<ErrorCode, MessageKey>> = {
   unreadable: 'errUnreadable', 'too-large': 'errTooLarge', 'no-space': 'errNoSpace', unsupported: 'errUnsupported',
 }
-type ResultFile = { name: string; size: number; url: string }
+type ResultFile = { name: string; size: number; url: string; note?: 'alreadyOptimized' }
+type Pair = { before: string; after: string; name: string }
 type State =
   | { step: 'ready'; error?: ErrorCode }
   | { step: 'busy'; ratio: number | null }
-  | { step: 'done'; links: ResultFile[]; zip?: string }
+  | { step: 'done'; links: ResultFile[]; zip?: string; pair?: Pair }
 
 export default function ToolRoute() {
   const { slug } = useParams()
@@ -66,7 +68,7 @@ function Workspace({ tool, lang }: { tool: ToolMeta; lang: Lang }) {
     return () => job.current?.abort()
   }, [tool])
 
-  const urls = state.step === 'done' ? [...state.links.map((l) => l.url), ...(state.zip ? [state.zip] : [])] : []
+  const urls = state.step === 'done' ? [...state.links.map((l) => l.url), ...(state.zip ? [state.zip] : []), ...(state.pair ? [state.pair.before] : [])] : []
   useEffect(() => () => urls.forEach(URL.revokeObjectURL), [urls.join()])
   useEffect(() => { if (state.step === 'done') doneTitle.current?.focus() }, [state.step])
 
@@ -81,9 +83,12 @@ function Workspace({ tool, lang }: { tool: ToolMeta; lang: Lang }) {
         onProgress: (p) => setState({ step: 'busy', ratio: p.ratio }),
       })
       const names = uniqueNames(out.map((f) => f.name))
-      const links = out.map((f, i) => ({ name: names[i], size: f.blob.size, url: URL.createObjectURL(f.blob) }))
+      const links = out.map((f, i) => ({ name: names[i], size: f.blob.size, url: URL.createObjectURL(f.blob), note: f.note }))
       const zip = out.length > 1 ? URL.createObjectURL(await zipFiles(out)) : undefined
-      setState({ step: 'done', links, zip })
+      // shortcut: confronto solo sul primo file cambiato; un selettore se servirà vederli tutti
+      const i = ui.compare ? out.findIndex((f) => !f.note) : -1
+      const pair = i < 0 ? undefined : { before: URL.createObjectURL(files[i]), after: links[i].url, name: links[i].name }
+      setState({ step: 'done', links, zip, pair })
     } catch (error) {
       setState({ step: 'ready', error: (error as Error).name === 'AbortError' ? undefined : error instanceof ToolError ? error.code : 'unknown' })
     }
@@ -120,9 +125,12 @@ function Workspace({ tool, lang }: { tool: ToolMeta; lang: Lang }) {
                   <p className="tabular-nums">{formatSize(before, lang)} → {formatSize(state.links.reduce((n, l) => n + l.size, 0), lang)}</p>
                   {state.zip && <a className="btn btn-solid" href={state.zip} download="files.zip"><Download size={18} aria-hidden />{t(lang, 'downloadAll')}</a>}
                   {state.links.map((l) => (
-                    <a key={l.url} className={`btn min-w-0 ${state.zip ? '' : 'btn-solid'}`} href={l.url} download={l.name}>
-                      <Download size={18} aria-hidden className="flex-none" /><span className="truncate">{t(lang, 'download')} {l.name}</span>
-                    </a>
+                    <div key={l.url} className="grid min-w-0 gap-1">
+                      <a className={`btn min-w-0 ${state.zip ? '' : 'btn-solid'}`} href={l.url} download={l.name}>
+                        <Download size={18} aria-hidden className="flex-none" /><span className="truncate">{t(lang, 'download')} {l.name}</span>
+                      </a>
+                      {l.note && <p className="text-sm">{t(lang, l.note)}</p>}
+                    </div>
                   ))}
                   <button type="button" className="btn" onClick={() => setState({ step: 'ready' })}>{t(lang, 'again')}</button>
                 </div>
@@ -141,10 +149,11 @@ function Workspace({ tool, lang }: { tool: ToolMeta; lang: Lang }) {
                       <button type="button" className="btn" onClick={() => job.current?.abort()}>{t(lang, 'cancel')}</button>
                     </div>
                   ) : (
-                    <button type="button" className="btn btn-solid text-lg" onClick={run}>{t(lang, 'run')}</button>
+                    <button type="button" className="btn btn-solid text-lg" onClick={run}>{text.action}</button>
                   )}
                 </div>
               )}
+              {state.step === 'done' && state.pair && <Compare {...state.pair} lang={lang} />}
             </div>
           )}
         </div>

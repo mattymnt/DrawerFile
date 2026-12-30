@@ -7,6 +7,20 @@ const checkSize = (w: number, h: number) => {
 }
 const isHeic = async (file: File) => /ftyp(heic|heix|hevc|mif1|msf1|heim|heis)/.test(await file.slice(4, 12).text())
 
+/** Formato letto dal contenuto, non dal nome. Le animazioni si rifiutano: resterebbe un solo fotogramma. */
+export async function sniffImage(file: File): Promise<ImageFormat> {
+  const head = String.fromCharCode(...new Uint8Array(await file.slice(0, 64).arrayBuffer()))
+  if (head.startsWith('\x89PNG')) return 'png'
+  if (head.startsWith('\xff\xd8')) return 'jpg'
+  if (head.slice(8, 12) === 'WEBP') {
+    if (head.includes('ANIM')) throw new ToolError('unsupported')
+    return 'webp'
+  }
+  if (head.slice(4, 12) === 'ftypavis') throw new ToolError('unsupported')
+  if (head.slice(4, 12) === 'ftypavif') return 'avif'
+  throw new ToolError('unreadable')
+}
+
 export async function decodeImage(file: File): Promise<ImageData> {
   if (await isHeic(file)) return decodeHeic(file)
   const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' }).catch(() => {

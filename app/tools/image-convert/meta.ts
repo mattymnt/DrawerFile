@@ -10,6 +10,7 @@ const meta: ToolMeta = {
       slug: 'converti-immagine',
       title: 'Converti immagine',
       description: 'Trasforma foto HEIC, PNG e WebP in JPG, PNG, WebP o AVIF',
+      action: 'Converti',
       steps: ['Scegli una o più foto', 'Decidi formato e qualità', 'Scarica il risultato'],
       faq: [
         { q: 'Le mie foto vengono caricate online?', a: 'No. Vengono convertite sul tuo dispositivo e non escono mai.' },
@@ -21,6 +22,7 @@ const meta: ToolMeta = {
       slug: 'convert-image',
       title: 'Convert image',
       description: 'Turn HEIC, PNG and WebP photos into JPG, PNG, WebP or AVIF',
+      action: 'Convert',
       steps: ['Choose one or more photos', 'Pick format and quality', 'Download the result'],
       faq: [
         { q: 'Are my photos uploaded?', a: 'No. They are converted on your device and never leave it.' },

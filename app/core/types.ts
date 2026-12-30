@@ -12,7 +12,7 @@ export class ToolError extends Error {
   }
 }
 
-export interface OutputFile { name: string; blob: Blob }
+export interface OutputFile { name: string; blob: Blob; note?: 'alreadyOptimized' }
 export type OnProgress = (p: { stage: Stage; ratio: number | null }) => void
 export type ProcessFn<O> = (files: File[], options: O, onProgress: OnProgress) => Promise<OutputFile[]>
 
@@ -20,6 +20,7 @@ export interface ToolText {
   slug: string
   title: string
   description: string
+  action: string // testo del pulsante di avvio
   steps: [string, string, string]
   faq: { q: string; a: string }[]
   keywords: string[]

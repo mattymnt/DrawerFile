@@ -15,4 +15,4 @@ Sito statico, gratuito e open source, con tool per immagini, video, audio e PDF.
 TypeScript, Vite, React Router (`ssr: false` + `prerender`), Tailwind, shadcn/ui, Mediabunny, ONNX Runtime Web, pdf-lib.
 
 ## Comandi
-Nessuno: il codice non esiste ancora.
+`npm run dev`, `npm run build`, `npm test`, `npm run test:e2e`, `npm run typecheck`.

@@ -2,11 +2,11 @@
 
 **Obiettivo:** prima versione del sito con 12 tool. Design: `docs/superpowers/specs/2026-12-30-suite-tool-locali-design.md`.
 
-**Fatto:** ricerca su concorrenti, hosting e licenze; design approvato; piano scritto (`docs/superpowers/plans/2026-12-30-suite-tool-locali.md`); prove riuscite (Task 1, numeri nella spec 9.1). Nessun codice del sito.
+**Fatto:** design e piano approvati, prove riuscite. Fase 1: Task 2-4 completi (branch `fase-1`, esecuzione tutta in chat, review unica a fine lavoro). Task 5: tre mockup in `docs/mockups/` (A Banco, B Cassettiera, C Tavolo).
 
 **Da fare:**
-1. L'utente approva il piano e sceglie come eseguirlo.
-2. Fase 1, dal Task 2. Fermarsi al Task 5 (scelta dello stile) e al Task 13 (nome e pubblicazione).
+1. L'utente sceglie lo stile.
+2. Finire il Task 5 (variabili CSS, layout, tema, font in `public/fonts`), poi Task 6-13. Stop al 13 (nome e pubblicazione).
 
 **Decisioni e perché:**
 - Progetto nuovo, non fork di OmniTools: grafica e struttura libere (scelta dell'utente).
@@ -19,4 +19,4 @@
 
 **Aperti:** nome, stile visivo. Prove fatte solo su Edge: mancano Firefox, Safari e telefoni. Percorsi molto lunghi su Windows fanno fallire alcune librerie.
 
-**Come verificare:** niente da eseguire per ora.
+**Come verificare:** `npm run typecheck && npm test && npm run build && npm run test:e2e` (in locale su Edge). Registro dei lavori: `.superpowers/sdd/2026-12-30-suite-tool-locali/progress.md`.

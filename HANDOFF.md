@@ -24,6 +24,6 @@
 
 **Skill locali** (in `.claude/skills/`, non in git): `emil-design-eng` per le rifiniture, `vercel-react-view-transitions` per il passaggio animato home → tool. Da usare nelle rifiniture dopo il Task 10.
 
-**Aperti:** La pagina Privacy non indica chi gestisce il sito né un contatto: li deve dare l'utente prima di pubblicare. Header provati solo sul server locale che imita Cloudflare. Link GitHub e sitemap quando esistono repository e dominio. CI mai eseguita. Prove fatte solo su Edge: mancano Firefox, Safari e telefoni. Percorsi molto lunghi su Windows fanno fallire alcune librerie.
+**Aperti:** Privacy: contatto = alias SimpleLogin inserito; nome mostrato "ArKmatty", da confermare. GitHub: account ArKmatty; prima di pubblicare controllare l'email nei commit. Header provati solo sul server locale che imita Cloudflare. Link GitHub e sitemap quando esistono repository e dominio. CI mai eseguita. Prove fatte solo su Edge: mancano Firefox, Safari e telefoni. Percorsi molto lunghi su Windows fanno fallire alcune librerie.
 
 **Come verificare:** `npm run typecheck && npm test && npm run build && npm run test:e2e` (in locale su Edge). Le due build vanno in fila: `npm run build` cancella `build/harness`. Registro dei lavori: `.superpowers/sdd/2026-12-30-suite-tool-locali/progress.md`.

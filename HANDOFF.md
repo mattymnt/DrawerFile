@@ -17,6 +17,8 @@
 - Sfondo con U²-Netp (4,4 MB): BiRefNet lite esaurisce la memoria del browser.
 - Niente download da YouTube; estensione come progetto separato.
 
+**Skill locali** (in `.claude/skills/`, non in git): `emil-design-eng` per le rifiniture, `vercel-react-view-transitions` per il passaggio animato home → tool. Da usare nelle rifiniture dopo il Task 10.
+
 **Aperti:** nome (in pagina c'è il segnaposto "tool locali"). Link GitHub e sitemap quando esistono repository e dominio. CI mai eseguita. Prove fatte solo su Edge: mancano Firefox, Safari e telefoni. Percorsi molto lunghi su Windows fanno fallire alcune librerie.
 
 **Come verificare:** `npm run typecheck && npm test && npm run build && npm run test:e2e` (in locale su Edge). Registro dei lavori: `.superpowers/sdd/2026-12-30-suite-tool-locali/progress.md`.

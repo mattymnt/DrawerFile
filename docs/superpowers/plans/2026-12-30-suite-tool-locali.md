@@ -220,8 +220,8 @@ Approvate il 2026-12-30. L'ordine è quello di esecuzione.
 
 ### Task 28: passo successivo dopo il risultato
 
-- [ ] Nella pagina del risultato, link agli strumenti che accettano quel file, passando il risultato senza ricaricarlo (`app/core/session.ts`).
-- [ ] Test: converti → comprimi senza scegliere di nuovo il file. Commit.
+- [x] Nella pagina del risultato, link agli strumenti che accettano quel file, passando il risultato senza ricaricarlo (`app/core/session.ts`).
+- [x] Test: converti → comprimi senza scegliere di nuovo il file. Commit.
 
 ### Task 29: dimensione desiderata in KB (Comprimi)
 

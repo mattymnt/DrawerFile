@@ -7,7 +7,7 @@ import { Page } from '../components/Layout'
 import { Picture, Preview } from '../components/Preview'
 import { formatSize, uniqueNames, zipFiles } from '../core/download'
 import { langFromPath, t, type MessageKey } from '../core/i18n'
-import { getTool, toolsForFiles } from '../core/registry'
+import { getTool, tools, toolsForFiles } from '../core/registry'
 import { runTool } from '../core/runner'
 import { getPendingFiles, setPendingFiles } from '../core/session'
 import { getToolUI } from '../core/tool-ui'
@@ -32,7 +32,7 @@ type Pair = { before: string; after: string; name: string }
 type State =
   | { step: 'ready'; error?: { code: ErrorCode; file?: string } }
   | { step: 'busy'; ratio: number | null }
-  | { step: 'done'; links: ResultFile[]; failed: FileFailure[]; before: number; zip?: string; pair?: Pair }
+  | { step: 'done'; links: ResultFile[]; failed: FileFailure[]; before: number; zip?: string; pair?: Pair; files: File[] }
 
 export default function ToolRoute() {
   const { slug } = useParams()
@@ -103,13 +103,16 @@ function Workspace({ tool, lang }: { tool: ToolMeta; lang: Lang }) {
       // shortcut: confronto solo sul primo file cambiato; un selettore se servirà vederli tutti
       const i = ui.compare ? out.findIndex((f) => !f.note) : -1
       const pair = i < 0 ? undefined : { before: URL.createObjectURL(out[i].source), after: links[i].url, name: links[i].name }
-      setState({ step: 'done', links, failed, before: out.reduce((n, f) => n + f.source.size, 0), zip, pair })
+      const made = out.map((f, i) => new File([f.blob], names[i], { type: f.blob.type }))
+      setState({ step: 'done', links, failed, before: out.reduce((n, f) => n + f.source.size, 0), zip, pair, files: made })
     } catch (error) {
       setState({ step: 'ready', error: (error as Error).name === 'AbortError' ? undefined : error instanceof ToolError ? { code: error.code, file: error.file } : { code: 'unknown' } })
     }
   }
 
   const pair = state.step === 'done' ? state.pair : undefined
+  // strumenti a cui passare il risultato senza sceglierlo di nuovo
+  const next = state.step === 'done' ? toolsForFiles(state.files, tools).filter((other) => other.id !== tool.id) : []
   const large = 'h-56 w-full'
   return (
     <>
@@ -163,6 +166,16 @@ function Workspace({ tool, lang }: { tool: ToolMeta; lang: Lang }) {
                       {l.note && <p className="text-sm">{t(lang, l.note)}</p>}
                     </div>
                   ))}
+                  {state.step === 'done' && next.length > 0 && (
+                    <nav aria-labelledby="next-step" className="grid gap-2">
+                      <h3 id="next-step" className="font-semibold">{t(lang, 'nextStep')}</h3>
+                      <div className="flex flex-wrap gap-2">
+                        {next.map((other) => (
+                          <Link key={other.id} className="btn" to={`/${lang}/${other.text[lang].slug}`} onClick={() => setPendingFiles(state.files)}>{other.text[lang].title}</Link>
+                        ))}
+                      </div>
+                    </nav>
+                  )}
                   <button type="button" className="btn" onClick={() => setState({ step: 'ready' })}>{t(lang, 'again')}</button>
                 </div>
               ) : (

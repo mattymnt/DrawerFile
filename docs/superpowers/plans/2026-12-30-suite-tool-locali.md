@@ -328,4 +328,4 @@ export function writableFormats(): Promise<string[]>
 - [ ] Prova manuale (utente): `docs/prova-manuale.md`.
 - [x] README con guida "Aggiungi un tool" provata creando un tool da zero.
 - [x] Review dell'intero progetto, correzioni.
-- [ ] Pubblicazione con l'ok dell'utente.
+- [x] Pubblicazione con l'ok dell'utente.

@@ -2,6 +2,8 @@
 
 Strumenti gratuiti per immagini, video, audio e PDF. Tutto gira nel browser: i file non lasciano il dispositivo.
 
+**Il sito:** https://drawerfile.pages.dev
+
 ```bash
 npm install
 npm run dev

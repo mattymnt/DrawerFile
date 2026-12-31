@@ -149,3 +149,58 @@ export class PdfFile {
     this.engine.pdfium.wasmExports.free(this.data)
   }
 }
+
+const IMAGE_OBJECT = 3 // FPDF_PAGEOBJ_IMAGE
+const FORM_OBJECT = 5 // FPDF_PAGEOBJ_FORM
+
+/** Image objects of an open page; `nested` also looks inside forms. */
+export function imageObjects(engine: WrappedPdfiumModule, page: number, nested = false): number[] {
+  const found: number[] = []
+  const look = (object: number) => {
+    const type = engine.FPDFPageObj_GetType(object)
+    if (type === IMAGE_OBJECT) found.push(object)
+    else if (nested && type === FORM_OBJECT) {
+      for (let i = 0; i < engine.FPDFFormObj_CountObjects(object); i++) look(engine.FPDFFormObj_GetObject(object, i))
+    }
+  }
+  for (let i = 0; i < engine.FPDFPage_CountObjects(page); i++) look(engine.FPDFPage_GetObject(page, i))
+  return found
+}
+
+/** The bytes of an image as stored in the file, filters still applied. */
+export function rawImage(engine: WrappedPdfiumModule, object: number): Uint8Array<ArrayBuffer> {
+  const size = engine.FPDFImageObj_GetImageDataRaw(object, 0, 0)
+  return scratch(engine, (m) => {
+    const to = m.alloc(size)
+    engine.FPDFImageObj_GetImageDataRaw(object, to, size)
+    return engine.pdfium.HEAPU8.slice(to, to + size) as Uint8Array<ArrayBuffer>
+  })
+}
+
+/** RGBA pixels of a PDFium bitmap, which is destroyed. Null if there is no bitmap. */
+export function takePixels(engine: WrappedPdfiumModule, bitmap: number) {
+  if (!bitmap) return null
+  try {
+    const width = engine.FPDFBitmap_GetWidth(bitmap)
+    const height = engine.FPDFBitmap_GetHeight(bitmap)
+    const stride = engine.FPDFBitmap_GetStride(bitmap)
+    const format = engine.FPDFBitmap_GetFormat(bitmap) // 1 gray, 2 BGR, 3 BGRx, 4 BGRA
+    const from = engine.FPDFBitmap_GetBuffer(bitmap)
+    const heap = engine.pdfium.HEAPU8
+    const step = [0, 1, 3, 4, 4][format]
+    if (!step || !width || !height) return null
+    const data = new Uint8ClampedArray(width * height * 4)
+    for (let y = 0; y < height; y++) {
+      let at = from + y * stride
+      for (let x = 0, i = y * width * 4; x < width; x++, i += 4, at += step) {
+        data[i] = heap[at + (step === 1 ? 0 : 2)]
+        data[i + 1] = heap[at + (step === 1 ? 0 : 1)]
+        data[i + 2] = heap[at]
+        data[i + 3] = format === 4 ? heap[at + 3] : 255
+      }
+    }
+    return { data, width, height }
+  } finally {
+    engine.FPDFBitmap_Destroy(bitmap)
+  }
+}

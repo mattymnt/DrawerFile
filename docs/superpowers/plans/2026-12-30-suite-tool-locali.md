@@ -225,8 +225,8 @@ Approvate il 2026-12-30. L'ordine è quello di esecuzione.
 
 ### Task 29: dimensione desiderata in KB (Comprimi)
 
-- [ ] Campo facoltativo "Dimensione massima"; si cerca la qualità più alta che ci sta. Obiettivo irraggiungibile: segnalato.
-- [ ] Test: il risultato non supera l'obiettivo. Commit.
+- [x] Campo facoltativo "Dimensione massima"; si cerca la qualità più alta che ci sta. Obiettivo irraggiungibile: segnalato.
+- [x] Test: il risultato non supera l'obiettivo. Commit.
 
 ### Task 30: ritaglia e ruota
 

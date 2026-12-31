@@ -116,3 +116,27 @@ test('un file rotto spiega il problema', async ({ page }) => {
   await compress(page, 'finta.png', await readFile('tests/fixtures/finta.png'))
   await expect(page.getByRole('alert')).toContainText('Non riesco a leggere')
 })
+
+test('con la dimensione massima il risultato ci sta', async ({ page }) => {
+  await open(page)
+  const original = await noise(page, 'image/jpeg', 1)
+  const kb = Math.floor(original.length / 2000)
+  await page.locator('input[type=file]').setInputFiles({ name: 'r.jpg', mimeType: 'image/jpeg', buffer: original })
+  await page.getByLabel(/Dimensione massima/).fill(String(kb))
+  await page.getByRole('button', { name: 'Comprimi', exact: true }).click()
+  const { bytes } = await download(page)
+  expect(bytes.length).toBeLessThanOrEqual(kb * 1000)
+  // la qualità più alta che ci sta: non molto sotto l'obiettivo
+  expect(bytes.length).toBeGreaterThan(kb * 800)
+  await expect(page.getByText('Non riesco a scendere')).toHaveCount(0)
+})
+
+for (const [ext, type] of [['jpg', 'image/jpeg'], ['png', 'image/png']]) {
+  test(`${ext}: obiettivo irraggiungibile segnalato`, async ({ page }) => {
+    await open(page)
+    await page.locator('input[type=file]').setInputFiles({ name: `r.${ext}`, mimeType: type, buffer: await noise(page, type, 1) })
+    await page.getByLabel(/Dimensione massima/).fill('1')
+    await page.getByRole('button', { name: 'Comprimi', exact: true }).click()
+    await expect(page.getByText('Non riesco a scendere')).toBeVisible()
+  })
+}

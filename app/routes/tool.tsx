@@ -101,7 +101,7 @@ function Workspace({ tool, lang }: { tool: ToolMeta; lang: Lang }) {
         ? await zipFiles(out).then((blob) => URL.createObjectURL(blob), (error) => void console.error(error))
         : undefined
       // shortcut: confronto solo sul primo file cambiato; un selettore se servirà vederli tutti
-      const i = ui.compare ? out.findIndex((f) => !f.note) : -1
+      const i = ui.compare ? out.findIndex((f) => !f.note || f.note === 'overTarget') : -1
       const pair = i < 0 ? undefined : { before: URL.createObjectURL(out[i].source), after: links[i].url, name: links[i].name }
       const made = out.map((f, i) => new File([f.blob], names[i], { type: f.blob.type }))
       setState({ step: 'done', links, failed, before: out.reduce((n, f) => n + f.source.size, 0), zip, pair, files: made })

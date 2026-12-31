@@ -12,7 +12,7 @@ export class ToolError extends Error {
   }
 }
 
-export type Note = 'alreadyOptimized' | 'firstFrame'
+export type Note = 'alreadyOptimized' | 'firstFrame' | 'overTarget'
 export interface OutputFile { name: string; blob: Blob; note?: Note }
 export interface FileFailure { name: string; error: ErrorCode }
 export type FileResult = OutputFile | FileFailure

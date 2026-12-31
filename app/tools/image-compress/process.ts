@@ -1,12 +1,13 @@
-import { decodeImage, encodeImage, sniffImage } from '../../core/image'
+import { eachFile } from '../../core/each-file'
+import { decodeImage, encodeImage, isAnimated, sniffImage } from '../../core/image'
 import { ToolError, type ProcessFn } from '../../core/types'
 import type { Options } from './Tool'
 
-const process: ProcessFn<Options> = async (files, { quality }, onProgress) => {
-  const out = []
-  for (const [i, file] of files.entries()) {
-    onProgress({ stage: 'processing', ratio: files.length > 1 ? i / files.length : null })
+const process: ProcessFn<Options> = (files, { quality }, onProgress) =>
+  eachFile(files, onProgress, async (file) => {
     const format = await sniffImage(file)
+    // i PNG animati passano: oxipng conserva i fotogrammi
+    if (format !== 'png' && (await isAnimated(file))) throw new ToolError('animated')
     const image = await decodeImage(file) // anche per i PNG: scarta file rotti e troppo grandi
     let blob: Blob
     if (format === 'png') {
@@ -15,9 +16,6 @@ const process: ProcessFn<Options> = async (files, { quality }, onProgress) => {
     } else {
       blob = await encodeImage(image, format, quality)
     }
-    if (blob.size >= file.size) out.push({ name: file.name, blob: file, note: 'alreadyOptimized' as const })
-    else out.push({ name: file.name, blob })
-  }
-  return out
-}
+    return blob.size >= file.size ? { name: file.name, blob: file, note: 'alreadyOptimized' } : { name: file.name, blob }
+  })
 export default process

@@ -3,16 +3,17 @@ export type Category = 'image' | 'video' | 'audio' | 'pdf'
 export type Stage = 'loading' | 'reading' | 'processing' | 'saving'
 export type ErrorCode =
   | 'unreadable' | 'unsupported' | 'encrypted' | 'too-large'
-  | 'no-space' | 'no-audio' | 'download' | 'unknown'
+  | 'animated' | 'no-space' | 'no-audio' | 'download' | 'unknown'
 
 export class ToolError extends Error {
-  constructor(public code: ErrorCode) {
+  constructor(public code: ErrorCode, public file?: string) {
     super(code)
     this.name = 'ToolError'
   }
 }
 
-export interface OutputFile { name: string; blob: Blob; note?: 'alreadyOptimized' }
+export type Note = 'alreadyOptimized' | 'firstFrame'
+export interface OutputFile { name: string; blob: Blob; note?: Note }
 export type OnProgress = (p: { stage: Stage; ratio: number | null }) => void
 export type ProcessFn<O> = (files: File[], options: O, onProgress: OnProgress) => Promise<OutputFile[]>
 

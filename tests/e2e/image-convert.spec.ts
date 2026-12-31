@@ -60,6 +60,38 @@ test('legge HEIC', async ({ page }) => {
   expect(await inspect(page, (await download(page)).bytes)).toMatchObject({ w: 64, h: 48 })
 })
 
+test('HEIC in Display P3: i colori restano quelli della foto', async ({ page }) => {
+  await convert(page, 'p3.heic', 'PNG')
+  const [r, g, b] = (await inspect(page, (await download(page)).bytes)).corner
+  // 200,60,60 in P3 vale circa 219,40,51 in sRGB: senza conversione resterebbe 200
+  expect(r).toBeGreaterThan(212)
+  expect(g).toBeLessThan(50)
+  expect(b).toBeLessThan(58)
+})
+
+test('HEIC con due immagini: esce la principale', async ({ page }) => {
+  await convert(page, 'due.heic', 'PNG')
+  expect(await inspect(page, (await download(page)).bytes)).toMatchObject({ w: 32, h: 32 })
+})
+
+test('di un’animazione avvisa che resta un fotogramma', async ({ page }) => {
+  await convert(page, 'animata.webp')
+  await expect(page.getByText('resta solo il primo fotogramma')).toBeVisible()
+})
+
+test('in un gruppo dice quale file è rotto', async ({ page }) => {
+  await convert(page, ['trasparente.png', 'finta.png'])
+  await expect(page.getByRole('alert')).toContainText('finta.png: Non riesco a leggere')
+  await expect(page.getByRole('button', { name: 'Converti', exact: true })).toBeFocused()
+})
+
+test('se lo ZIP non riesce restano i singoli file', async ({ page }) => {
+  await page.addInitScript(() => { Blob.prototype.arrayBuffer = () => Promise.reject(new RangeError('memoria')) })
+  await convert(page, ['trasparente.png', 'rosso.heic'])
+  await expect(page.getByText('Lo ZIP è troppo grande')).toBeVisible()
+  await expect(page.getByRole('link', { name: /^Scarica/ })).toHaveCount(2)
+})
+
 test('un file rotto spiega il problema e resta al suo posto', async ({ page }) => {
   await convert(page, 'finta.png')
   await expect(page.getByRole('alert')).toContainText('Non riesco a leggere')

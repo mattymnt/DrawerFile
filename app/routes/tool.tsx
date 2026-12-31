@@ -10,7 +10,7 @@ import { getTool, toolsForFiles } from '../core/registry'
 import { runTool } from '../core/runner'
 import { getPendingFiles, setPendingFiles } from '../core/session'
 import { getToolUI } from '../core/tool-ui'
-import { ToolError, type ErrorCode, type Lang, type ToolMeta } from '../core/types'
+import { ToolError, type ErrorCode, type Lang, type Note, type ToolMeta } from '../core/types'
 
 export const meta: MetaFunction = ({ location, params }) => {
   const lang = langFromPath(location.pathname)
@@ -24,12 +24,12 @@ export const meta: MetaFunction = ({ location, params }) => {
 }
 
 const errorText: Partial<Record<ErrorCode, MessageKey>> = {
-  unreadable: 'errUnreadable', 'too-large': 'errTooLarge', 'no-space': 'errNoSpace', unsupported: 'errUnsupported',
+  unreadable: 'errUnreadable', 'too-large': 'errTooLarge', 'no-space': 'errNoSpace', unsupported: 'errUnsupported', animated: 'errAnimated',
 }
-type ResultFile = { name: string; size: number; url: string; note?: 'alreadyOptimized' }
+type ResultFile = { name: string; size: number; url: string; note?: Note }
 type Pair = { before: string; after: string; name: string }
 type State =
-  | { step: 'ready'; error?: ErrorCode }
+  | { step: 'ready'; error?: { code: ErrorCode; file?: string } }
   | { step: 'busy'; ratio: number | null }
   | { step: 'done'; links: ResultFile[]; zip?: string; pair?: Pair }
 
@@ -61,6 +61,9 @@ function Workspace({ tool, lang }: { tool: ToolMeta; lang: Lang }) {
   const [state, setState] = useState<State>({ step: 'ready' })
   const job = useRef<AbortController>(null)
   const doneTitle = useRef<HTMLHeadingElement>(null)
+  const working = useRef<HTMLParagraphElement>(null)
+  const start = useRef<HTMLButtonElement>(null)
+  const lastStep = useRef<State['step']>('ready')
 
   useEffect(() => {
     const waiting = getPendingFiles()
@@ -70,7 +73,12 @@ function Workspace({ tool, lang }: { tool: ToolMeta; lang: Lang }) {
 
   const urls = state.step === 'done' ? [...state.links.map((l) => l.url), ...(state.zip ? [state.zip] : []), ...(state.pair ? [state.pair.before] : [])] : []
   useEffect(() => () => urls.forEach(URL.revokeObjectURL), [urls.join()])
-  useEffect(() => { if (state.step === 'done') doneTitle.current?.focus() }, [state.step])
+  // l'elemento con il focus sparisce a ogni passaggio: senza questo la tastiera ripartirebbe da inizio pagina
+  useEffect(() => {
+    if (state.step === lastStep.current) return
+    lastStep.current = state.step
+    ;({ ready: start, busy: working, done: doneTitle })[state.step].current?.focus()
+  }, [state.step])
 
   const pick = (next: File[]) => { setPendingFiles(next); setFiles(next); setState({ step: 'ready' }) }
 
@@ -84,13 +92,16 @@ function Workspace({ tool, lang }: { tool: ToolMeta; lang: Lang }) {
       })
       const names = uniqueNames(out.map((f) => f.name))
       const links = out.map((f, i) => ({ name: names[i], size: f.blob.size, url: URL.createObjectURL(f.blob), note: f.note }))
-      const zip = out.length > 1 ? URL.createObjectURL(await zipFiles(out)) : undefined
+      // se la memoria non basta per lo ZIP, i singoli file restano da scaricare
+      const zip = out.length > 1
+        ? await zipFiles(out).then((blob) => URL.createObjectURL(blob), (error) => void console.error(error))
+        : undefined
       // shortcut: confronto solo sul primo file cambiato; un selettore se servirà vederli tutti
       const i = ui.compare ? out.findIndex((f) => !f.note) : -1
       const pair = i < 0 ? undefined : { before: URL.createObjectURL(files[i]), after: links[i].url, name: links[i].name }
       setState({ step: 'done', links, zip, pair })
     } catch (error) {
-      setState({ step: 'ready', error: (error as Error).name === 'AbortError' ? undefined : error instanceof ToolError ? error.code : 'unknown' })
+      setState({ step: 'ready', error: (error as Error).name === 'AbortError' ? undefined : error instanceof ToolError ? { code: error.code, file: error.file } : { code: 'unknown' } })
     }
   }
 
@@ -124,6 +135,7 @@ function Workspace({ tool, lang }: { tool: ToolMeta; lang: Lang }) {
                   <h2 ref={doneTitle} tabIndex={-1} className="flex items-center gap-2"><Check aria-hidden strokeWidth={3} />{t(lang, 'done')}</h2>
                   <p className="tabular-nums">{formatSize(before, lang)} → {formatSize(state.links.reduce((n, l) => n + l.size, 0), lang)}</p>
                   {state.zip && <a className="btn btn-solid" href={state.zip} download="files.zip"><Download size={18} aria-hidden />{t(lang, 'downloadAll')}</a>}
+                  {state.links.length > 1 && !state.zip && <p>{t(lang, 'zipFailed')}</p>}
                   {state.links.map((l) => (
                     <div key={l.url} className="grid min-w-0 gap-1">
                       <a className={`btn min-w-0 ${state.zip ? '' : 'btn-solid'}`} href={l.url} download={l.name}>
@@ -140,16 +152,16 @@ function Workspace({ tool, lang }: { tool: ToolMeta; lang: Lang }) {
                     <ui.default files={files} value={options} onChange={setOptions} lang={lang} />
                   </fieldset>
                   {state.step === 'ready' && state.error && (
-                    <p role="alert" className="flex gap-2 font-semibold text-(--danger)"><TriangleAlert aria-hidden className="flex-none" />{t(lang, errorText[state.error] ?? 'errUnknown')}</p>
+                    <p role="alert" className="flex gap-2 font-semibold text-(--danger)"><TriangleAlert aria-hidden className="flex-none" /><span className="min-w-0 wrap-anywhere">{files.length > 1 && state.error.file && `${state.error.file}: `}{t(lang, errorText[state.error.code] ?? 'errUnknown')}</span></p>
                   )}
                   {state.step === 'busy' ? (
                     <div className="grid gap-3">
-                      <p role="status">{t(lang, 'working')}</p>
+                      <p ref={working} tabIndex={-1} role="status">{t(lang, 'working')}</p>
                       <progress className="h-3 w-full accent-(--ink)" aria-label={t(lang, 'working')} value={state.ratio ?? undefined} />
                       <button type="button" className="btn" onClick={() => job.current?.abort()}>{t(lang, 'cancel')}</button>
                     </div>
                   ) : (
-                    <button type="button" className="btn btn-solid text-lg" onClick={run}>{text.action}</button>
+                    <button ref={start} type="button" className="btn btn-solid text-lg" onClick={run}>{text.action}</button>
                   )}
                 </div>
               )}

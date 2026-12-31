@@ -52,6 +52,15 @@ test('1:1 ritaglia al centro', async ({ page }) => {
   expect(r).toEqual({ w: 100, h: 100, left: [0, 255, 0], right: [0, 255, 0] })
 })
 
+test('le immagini animate si rifiutano', async ({ page }) => {
+  for (const name of ['animata.webp', 'animata.png']) {
+    await open(page)
+    await page.locator('input[type=file]').setInputFiles(`tests/fixtures/${name}`)
+    await page.getByRole('button', { name: 'Ridimensiona', exact: true }).click()
+    await expect(page.getByRole('alert')).toContainText('animate')
+  }
+})
+
 test('opzioni accessibili anche a 320 px', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.setViewportSize({ width: 320, height: 700 })

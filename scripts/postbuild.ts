@@ -55,10 +55,15 @@ export function splitFiles(files: { path: string; size: number }[]) {
 }
 
 function licenseTexts(deps: Dependency[]): string {
-  const texts = deps.map(({ path, name, version, license }) => {
+  const texts = deps.flatMap(({ path, name, version, license }) => {
     const file = readdirSync(path).find((f) => /^(licen[sc]e|copying)/i.test(f))
     if (!file) throw new Error(`Manca il testo della licenza di ${name}`)
-    return [`${name} ${version} (${license})`, readFileSync(join(path, file), 'utf8')]
+    // jSquash tiene a parte la licenza del codec compilato (libwebp, oxipng)
+    const codec = join(path, 'codec/LICENSE.codec.md')
+    return [
+      [`${name} ${version} (${license})`, readFileSync(join(path, file), 'utf8')],
+      ...(existsSync(codec) ? [[`${name}: codec`, readFileSync(codec, 'utf8')]] : []),
+    ]
   })
   for (const file of readdirSync('scripts/licenses')) texts.push([file.replace('.txt', ''), readFileSync(join('scripts/licenses', file), 'utf8')])
   return texts.map(([title, text]) => `${'='.repeat(72)}\n${title}\n${'='.repeat(72)}\n\n${text.trim()}\n`).join('\n')

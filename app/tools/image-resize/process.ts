@@ -1,6 +1,7 @@
 import { renameTo } from '../../core/download'
-import { checkSize, decodeImage, encodeImage, isHeic, sniffImage } from '../../core/image'
-import type { ProcessFn } from '../../core/types'
+import { eachFile } from '../../core/each-file'
+import { checkSize, decodeImage, encodeImage, isAnimated, isHeic, sniffImage } from '../../core/image'
+import { ToolError, type ProcessFn } from '../../core/types'
 import type { Options } from './Tool'
 
 /** Misure di uscita. Con il formato pronto è il ritaglio più grande che sta nell'originale. */
@@ -16,11 +17,10 @@ export function fitSize(w: number, h: number, { mode, width, height, percent, ra
   return { width: Math.max(1, Math.round(w * scale)), height: Math.max(1, Math.round(h * scale)) }
 }
 
-const process: ProcessFn<Options> = async (files, options, onProgress) => {
-  const out = []
-  for (const [i, file] of files.entries()) {
-    onProgress({ stage: 'processing', ratio: files.length > 1 ? i / files.length : null })
+const process: ProcessFn<Options> = (files, options, onProgress) =>
+  eachFile(files, onProgress, async (file) => {
     const format = (await isHeic(file)) ? 'jpg' : await sniffImage(file)
+    if (await isAnimated(file)) throw new ToolError('animated')
     const image = await decodeImage(file)
     const { width, height } = fitSize(image.width, image.height, options)
     checkSize(width, height)
@@ -37,8 +37,6 @@ const process: ProcessFn<Options> = async (files, options, onProgress) => {
     const ctx = new OffscreenCanvas(width, height).getContext('2d')!
     ctx.drawImage(bitmap, 0, 0)
     bitmap.close()
-    out.push({ name: renameTo(file.name, format), blob: await encodeImage(ctx.getImageData(0, 0, width, height), format, 90) })
-  }
-  return out
-}
+    return { name: renameTo(file.name, format), blob: await encodeImage(ctx.getImageData(0, 0, width, height), format, 90) }
+  })
 export default process

@@ -21,7 +21,7 @@ export function runInWorker(worker: Worker, id: string, files: File[], options: 
     worker.onmessage = ({ data }: MessageEvent<Response>) => {
       if (data.type === 'progress') onProgress(data.progress)
       else if (data.type === 'done') finish(() => resolve(data.files))
-      else finish(() => reject(new ToolError(data.code)))
+      else finish(() => reject(new ToolError(data.code, data.file)))
     }
     worker.postMessage({ id, files, options } satisfies Request)
   })

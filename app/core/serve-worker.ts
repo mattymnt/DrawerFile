@@ -4,7 +4,7 @@ export type Request = { id: string; files: File[]; options: unknown }
 export type Response =
   | { type: 'progress'; progress: Parameters<Parameters<ProcessFn<unknown>>[2]>[0] }
   | { type: 'done'; files: OutputFile[] }
-  | { type: 'error'; code: ErrorCode }
+  | { type: 'error'; code: ErrorCode; file?: string }
 
 type Loaders = Record<string, () => Promise<ProcessFn<any>>>
 
@@ -18,7 +18,7 @@ export function serveTools(loaders: Loaders): void {
       send({ type: 'done', files: await process(data.files, data.options, (progress) => send({ type: 'progress', progress })) })
     } catch (error) {
       console.error(error)
-      send({ type: 'error', code: error instanceof ToolError ? error.code : 'unknown' })
+      send(error instanceof ToolError ? { type: 'error', code: error.code, file: error.file } : { type: 'error', code: 'unknown' })
     }
   }
 }

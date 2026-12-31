@@ -45,6 +45,7 @@ test('senza rete: la home si apre e lo strumento già usato funziona', async ({ 
   await page.goto(`${url}/it/?da=preferiti`)
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Butta dentro un file')
   await page.getByRole('link', { name: /Converti immagine/ }).click()
+  await expect(page).toHaveURL(/converti-immagine/) // altrimenti il file può finire sulla home che sta sparendo
   await convert(page, 'WebP')
   await expect(page.getByRole('heading', { name: 'Fatto' })).toBeVisible()
 

@@ -79,6 +79,11 @@ for (const path of ['/it/privacy/', '/en/privacy/', '/it/licenze/', '/en/license
   })
 }
 
+test('i testi delle licenze comprendono i codec compilati', async ({ request }) => {
+  const text = await (await request.get('/licenses.txt')).text()
+  for (const owner of ['Copyright (c) 2010, Google Inc.', 'Joshua Holmer', 'Joe Drago', 'Alliance for Open Media']) expect(text).toContain(owner)
+})
+
 test('un indirizzo sbagliato risponde 404 con la pagina giusta', async ({ page }) => {
   expect((await page.goto('/it/non-esiste'))!.status()).toBe(404)
   await expect(page.getByRole('heading', { name: 'Questa pagina non esiste' })).toBeVisible()

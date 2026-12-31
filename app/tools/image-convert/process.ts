@@ -1,14 +1,13 @@
 import { renameTo } from '../../core/download'
-import { decodeImage, encodeImage } from '../../core/image'
+import { eachFile } from '../../core/each-file'
+import { decodeImage, encodeImage, isAnimated } from '../../core/image'
 import type { ProcessFn } from '../../core/types'
 import type { Options } from './Tool'
 
-const process: ProcessFn<Options> = async (files, { format, quality }, onProgress) => {
-  const out = []
-  for (const [i, file] of files.entries()) {
-    onProgress({ stage: 'processing', ratio: files.length > 1 ? i / files.length : null })
-    out.push({ name: renameTo(file.name, format), blob: await encodeImage(await decodeImage(file), format, quality) })
-  }
-  return out
-}
+const process: ProcessFn<Options> = (files, { format, quality }, onProgress) =>
+  eachFile(files, onProgress, async (file) => ({
+    name: renameTo(file.name, format),
+    blob: await encodeImage(await decodeImage(file), format, quality),
+    note: (await isAnimated(file)) ? 'firstFrame' : undefined,
+  }))
 export default process

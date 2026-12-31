@@ -91,6 +91,15 @@ test('confronto da tastiera, accessibile anche a 320 px', async ({ page }) => {
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
 })
 
+test('le animazioni si rifiutano, i PNG animati restano animati', async ({ page }) => {
+  await open(page)
+  await compress(page, 'a.webp', await readFile('tests/fixtures/animata.webp'))
+  await expect(page.getByRole('alert')).toContainText('animate')
+  await open(page)
+  await compress(page, 'a.png', await readFile('tests/fixtures/animata.png'))
+  expect((await download(page)).bytes.toString('latin1').split('fcTL').length - 1).toBe(3)
+})
+
 test('un file rotto spiega il problema', async ({ page }) => {
   await open(page)
   await compress(page, 'finta.png', await readFile('tests/fixtures/finta.png'))

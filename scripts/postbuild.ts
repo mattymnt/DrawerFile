@@ -1,6 +1,6 @@
-// Dopo la build: CSP nelle pagine, service worker, controllo di licenze e dimensioni, testi delle licenze, pagina 404.
+// Dopo la build: CSP nelle pagine, divisione dei file grandi, service worker, controllo di licenze e dimensioni, testi delle licenze, pagina 404.
 import { createHash } from 'node:crypto'
-import { cpSync, existsSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 
 export const MAX_BYTES = 26_214_400 // limite per file di Cloudflare Pages
@@ -41,6 +41,21 @@ export function productionDependencies(): Dependency[] {
     .map(([path, p]) => ({ path, name: path.split('node_modules/').at(-1)!, version: p.version, license: p.license }))
 }
 
+/** Motori e modelli per app/core/assets.ts: id → file da pubblicare a parti. */
+const BIG_FILES: Record<string, string> = {}
+const PART_BYTES = 20 * 1024 * 1024
+
+export function splitParts(file: Buffer) {
+  return Array.from({ length: Math.ceil(file.length / PART_BYTES) }, (_, i) => {
+    const bytes = file.subarray(i * PART_BYTES, (i + 1) * PART_BYTES)
+    return { sha256: createHash('sha256').update(bytes).digest('hex'), size: bytes.length, bytes }
+  })
+}
+
+/** Finisce nel codice del sito (vite.config.ts), così le dimensioni si sanno prima di scaricare. */
+export const assetManifest = () => Object.fromEntries(Object.entries(BIG_FILES).map(([id, path]) =>
+  [id, splitParts(readFileSync(path)).map(({ sha256, size }) => ({ sha256, size }))]))
+
 const PRECACHE_MAX = 512 * 1024
 /** Struttura del sito (salvata alla prima visita) e motori (salvati al primo uso), come indirizzi pubblici. */
 export function splitFiles(files: { path: string; size: number }[]) {
@@ -49,7 +64,7 @@ export function splitFiles(files: { path: string; size: number }[]) {
   for (const { path, size } of files) {
     if (path === '/404.html' || path === '/_headers') continue
     // Cloudflare serve le pagine con la barra finale: /it/index.html sarebbe un reindirizzamento
-    if (path.endsWith('.wasm') || path.startsWith('/pdfjs-') || size > PRECACHE_MAX) engines.push(path)
+    if (path.endsWith('.wasm') || path.startsWith('/pdfjs-') || path.startsWith('/parts/') || size > PRECACHE_MAX) engines.push(path)
     else shell.push(path.replace(/index\.html$/, ''))
   }
   return { shell, engines }
@@ -82,6 +97,11 @@ function main() {
   const { version: pdfVersion } = JSON.parse(readFileSync(`${pdfjs}/package.json`, 'utf8'))
   for (const dir of ['cmaps', 'iccs', 'standard_fonts', 'wasm']) {
     cpSync(`${pdfjs}/${dir}`, join(root, `pdfjs-${pdfVersion}`, dir), { recursive: true, filter: (from) => !/Liberation|LIBERATION|quickjs|QUICKJS/.test(from) })
+  }
+
+  mkdirSync(join(root, 'parts'), { recursive: true })
+  for (const part of Object.values(BIG_FILES).flatMap((path) => splitParts(readFileSync(path)))) {
+    writeFileSync(join(root, 'parts', part.sha256), part.bytes)
   }
 
   // senza 404.html Cloudflare risponde a ogni indirizzo sbagliato con la pagina iniziale, anche al posto di uno script

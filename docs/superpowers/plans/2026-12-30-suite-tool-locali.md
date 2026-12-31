@@ -308,9 +308,9 @@ export function writableFormats(): Promise<string[]>
 
 **Interfaces: Produces** `loadAsset(id: string, onProgress: OnProgress): Promise<ArrayBuffer>`, `isCached(id: string): Promise<boolean>`, `assetSize(id: string): number`
 
-- [ ] `postbuild` divide in parti da 20 MiB e scrive un manifesto con SHA-256.
-- [ ] Test: le parti ricomposte sono identiche; una parte alterata dà `download` e non entra in cache; dopo un'interruzione si riparte dalle parti già scaricate.
-- [ ] Conferma con dimensione oltre 10 MB. Commit.
+- [x] `postbuild` divide in parti da 20 MiB e scrive un manifesto con SHA-256.
+- [x] Test: le parti ricomposte sono identiche; una parte alterata dà `download` e non entra in cache; dopo un'interruzione si riparte dalle parti già scaricate.
+- [x] Conferma con dimensione oltre 10 MB. Commit.
 
 ### Task 23: rimuovi sfondo
 

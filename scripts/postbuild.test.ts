@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { expect, test } from 'vitest'
-import { addCsp, isForbidden, MAX_BYTES, splitFiles, tooBig } from './postbuild'
+import { addCsp, isForbidden, MAX_BYTES, splitFiles, splitParts, tooBig } from './postbuild'
 
 test('la CSP contiene gli hash dei soli script in linea e precede tutti gli script', () => {
   const html = '<html><head><meta charSet="utf-8"/><script>a("$&")</script><script type="module" src="/x.js"></script></head><body><script type="module">b()</script></body></html>'
@@ -29,6 +29,12 @@ test('offline: subito la struttura, i motori solo dopo il primo uso', () => {
   const size = 1000
   expect(splitFiles([
     { path: '/index.html', size }, { path: '/it/index.html', size }, { path: '/404.html', size }, { path: '/_headers', size },
-    { path: '/assets/a.js', size }, { path: '/assets/heic.js', size: 2_000_000 }, { path: '/assets/a.wasm', size }, { path: '/pdfjs-6/cmaps/a.bcmap', size },
-  ])).toEqual({ shell: ['/', '/it/', '/assets/a.js'], engines: ['/assets/heic.js', '/assets/a.wasm', '/pdfjs-6/cmaps/a.bcmap'] })
+    { path: '/assets/a.js', size }, { path: '/assets/heic.js', size: 2_000_000 }, { path: '/assets/a.wasm', size }, { path: '/pdfjs-6/cmaps/a.bcmap', size }, { path: '/parts/ab', size },
+  ])).toEqual({ shell: ['/', '/it/', '/assets/a.js'], engines: ['/assets/heic.js', '/assets/a.wasm', '/pdfjs-6/cmaps/a.bcmap', '/parts/ab'] })
+})
+
+test('file grandi: parti da 20 MiB al massimo, ognuna con il suo SHA-256', () => {
+  const parts = splitParts(Buffer.alloc(MAX_BYTES + 1, 'a'))
+  expect(parts.map((p) => p.size)).toEqual([20 * 1024 * 1024, MAX_BYTES + 1 - 20 * 1024 * 1024])
+  expect(parts[1].sha256).toBe(createHash('sha256').update('a'.repeat(parts[1].size)).digest('hex'))
 })

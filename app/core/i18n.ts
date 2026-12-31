@@ -33,6 +33,8 @@ const it = {
   compare: 'Confronto: prima a sinistra, dopo a destra',
   before: 'Prima',
   after: 'Dopo',
+  confirmDownload: 'La prima volta questo strumento deve scaricare una parte pesante, che resta salvata nel browser. I tuoi file non vengono inviati. Da scaricare:',
+  downloadAndStart: 'Scarica e continua',
   working: 'Sto lavorando…',
   cancel: 'Annulla',
   again: 'Cambia opzioni',
@@ -65,6 +67,7 @@ const it = {
   errEncrypted: 'Il PDF è protetto da password: usane una copia senza protezione.',
   errPages: 'Controlla le pagine: scrivi numeri che esistono nel documento, per esempio 1-3, 5.',
   errTarget: 'La dimensione chiesta è troppo piccola per un video così lungo: scegline una più grande o taglia il video.',
+  errDownload: 'Non riesco a scaricare quello che serve. Controlla la connessione e riprova: i tuoi file sono ancora qui.',
   errUnknown: 'Qualcosa è andato storto. Riprova: i tuoi file sono ancora qui.',
 }
 export type MessageKey = keyof typeof it
@@ -101,6 +104,8 @@ const en: Record<MessageKey, string> = {
   compare: 'Comparison: before on the left, after on the right',
   before: 'Before',
   after: 'After',
+  confirmDownload: 'The first time, this tool has to download a heavy component, which stays saved in your browser. Your files are not sent anywhere. To download:',
+  downloadAndStart: 'Download and continue',
   working: 'Working…',
   cancel: 'Cancel',
   again: 'Change options',
@@ -133,6 +138,7 @@ const en: Record<MessageKey, string> = {
   errEncrypted: 'This PDF is password protected: use a copy without protection.',
   errPages: 'Check the pages: type numbers that exist in the document, for example 1-3, 5.',
   errTarget: 'The requested size is too small for a video this long: pick a bigger one or trim the video.',
+  errDownload: 'I can’t download what this tool needs. Check your connection and try again: your files are still here.',
   errUnknown: 'Something went wrong. Try again: your files are still here.',
 }
 export const messages = { it, en }

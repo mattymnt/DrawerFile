@@ -5,6 +5,7 @@ import { Compare } from '../components/Compare'
 import { DropZone } from '../components/DropZone'
 import { Page } from '../components/Layout'
 import { Picture, Preview } from '../components/Preview'
+import { assetSize, isCached } from '../core/assets'
 import { formatSize, uniqueNames, zipFiles } from '../core/download'
 import { langFromPath, t, type MessageKey } from '../core/i18n'
 import { getTool, tools, toolsForFiles } from '../core/registry'
@@ -25,8 +26,9 @@ export const meta: MetaFunction = ({ location, params }) => {
 }
 
 const errorText: Partial<Record<ErrorCode, MessageKey>> = {
-  unreadable: 'errUnreadable', 'too-large': 'errTooLarge', 'no-space': 'errNoSpace', unsupported: 'errUnsupported', animated: 'errAnimated', encrypted: 'errEncrypted', pages: 'errPages', 'no-audio': 'errNoAudio', 'target-too-small': 'errTarget',
+  unreadable: 'errUnreadable', 'too-large': 'errTooLarge', 'no-space': 'errNoSpace', unsupported: 'errUnsupported', animated: 'errAnimated', encrypted: 'errEncrypted', pages: 'errPages', 'no-audio': 'errNoAudio', 'target-too-small': 'errTarget', download: 'errDownload',
 }
+const CONFIRM_OVER = 10_000_000 // byte
 // chiave legata al file e non al posto: spostandolo, il focus resta sul suo pulsante
 const ids = new WeakMap<File, number>()
 let lastId = 0
@@ -36,6 +38,7 @@ type ResultFile = { name: string; size: number; url: string; note?: Note }
 type Pair = { before: string; after: string; name: string }
 type State =
   | { step: 'ready'; error?: { code: ErrorCode; file?: string } }
+  | { step: 'confirm'; size: number }
   | { step: 'busy'; ratio: number | null }
   | { step: 'done'; links: ResultFile[]; failed: FileFailure[]; before: number; zip?: string; pair?: Pair; files: File[] }
 
@@ -68,6 +71,7 @@ function Workspace({ tool, lang }: { tool: ToolMeta; lang: Lang }) {
   const job = useRef<AbortController>(null)
   const doneTitle = useRef<HTMLHeadingElement>(null)
   const working = useRef<HTMLParagraphElement>(null)
+  const confirm = useRef<HTMLParagraphElement>(null)
   const start = useRef<HTMLButtonElement>(null)
   const lastStep = useRef<State['step']>('ready')
   const [moved, setMoved] = useState('')
@@ -84,7 +88,7 @@ function Workspace({ tool, lang }: { tool: ToolMeta; lang: Lang }) {
   useEffect(() => {
     if (state.step === lastStep.current) return
     lastStep.current = state.step
-    ;({ ready: start, busy: working, done: doneTitle })[state.step].current?.focus()
+    ;({ ready: start, confirm, busy: working, done: doneTitle })[state.step].current?.focus()
   }, [state.step])
 
   const pick = (next: File[]) => {
@@ -100,6 +104,14 @@ function Workspace({ tool, lang }: { tool: ToolMeta; lang: Lang }) {
     ;[next[from], next[to]] = [next[to], next[from]]
     setMoved(`${files[from].name}: ${t(lang, 'position')} ${to + 1}/${files.length}`)
     pick(next)
+  }
+
+  async function begin() {
+    setState({ step: 'busy', ratio: null }) // subito: un doppio clic non deve avviare due lavori
+    const cached = await Promise.all((ui.assets ?? []).map(isCached))
+    const size = (ui.assets ?? []).reduce((sum, id, i) => sum + (cached[i] ? 0 : assetSize(id)), 0)
+    if (size > CONFIRM_OVER) setState({ step: 'confirm', size })
+    else await run()
   }
 
   async function run() {
@@ -207,7 +219,7 @@ function Workspace({ tool, lang }: { tool: ToolMeta; lang: Lang }) {
                 </div>
               ) : (
                 <div className="grid content-start gap-5">
-                  <fieldset disabled={state.step === 'busy'} className="grid min-w-0 gap-5">
+                  <fieldset disabled={state.step !== 'ready'} className="grid min-w-0 gap-5">
                     <ui.default files={files} value={options} onChange={setOptions} lang={lang} />
                   </fieldset>
                   {state.step === 'ready' && state.error && (
@@ -219,8 +231,14 @@ function Workspace({ tool, lang }: { tool: ToolMeta; lang: Lang }) {
                       <progress className="h-3 w-full accent-(--ink)" aria-label={t(lang, 'working')} value={state.ratio ?? undefined} />
                       <button type="button" className="btn" onClick={() => job.current?.abort()}>{t(lang, 'cancel')}</button>
                     </div>
+                  ) : state.step === 'confirm' ? (
+                    <div className="grid gap-3">
+                      <p ref={confirm} tabIndex={-1}>{t(lang, 'confirmDownload')} <strong className="whitespace-nowrap tabular-nums">{formatSize(state.size, lang)}</strong></p>
+                      <button type="button" className="btn btn-solid text-lg" onClick={run}>{t(lang, 'downloadAndStart')}</button>
+                      <button type="button" className="btn" onClick={() => setState({ step: 'ready' })}>{t(lang, 'cancel')}</button>
+                    </div>
                   ) : (
-                    <button ref={start} type="button" className="btn btn-solid text-lg" onClick={run}>{text.action}</button>
+                    <button ref={start} type="button" className="btn btn-solid text-lg" onClick={begin}>{text.action}</button>
                   )}
                 </div>
               )}

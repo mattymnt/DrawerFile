@@ -28,6 +28,8 @@ self.addEventListener('fetch', (event) => {
   const { request } = event
   const url = new URL(request.url)
   if (request.method !== 'GET' || url.origin !== location.origin) return
+  // le parti dei file grandi le controlla e le salva app/core/assets.ts
+  if (url.pathname.startsWith('/parts/')) return
   event.respondWith(request.mode === 'navigate' ? openPage(request, url) : openFile(request, url))
 })
 

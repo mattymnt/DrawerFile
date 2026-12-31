@@ -1,6 +1,6 @@
 # Design: Phase 4, 17 more tools
 
-Status: **waiting for approval**. Date: 2026-12-31. Extends `2026-12-30-local-tool-suite-design.md`: goals, fixed rules, accessibility and tool page stay the same.
+Status: **approved** on 2026-12-31. Extends `2026-12-30-local-tool-suite-design.md`: goals, fixed rules, accessibility and tool page stay the same.
 
 Legend: **[U]** decided by the user, **[C]** Claude's choice, can be changed.
 
@@ -146,7 +146,7 @@ public/pdf-fonts/       Arimo, Tinos, Cousine (OFL)
 - **Extra files in the options** (logo, audio track, signature): a `File` inside the options reaches the worker as is.
 - **Small additions to the shared page [C]:** a tool without a starting file (QR); a tool that needs at least two files; "Add files" for tools where order matters; text result shown with "Copy".
 - **PDFs with a password:** the other tools still refuse them, and the message now points to "PDF password".
-- **Offline:** engine and fonts are saved on first use, like the others. OCR: engine and languages as `BIG_FILES`, about 7.5 MB, under the 10 MB that ask for confirmation.
+- **Offline:** engine and fonts are saved on first use, like the others. OCR: engine and languages, about 8.5 MB (the engine is published in its 3.9 MB form), under the 10 MB that ask for confirmation.
 
 ## 7. Trials (2026-12-31)
 
@@ -163,6 +163,7 @@ Throwaway code outside the repository; Node 26 for PDF and OCR, Edge for video.
 | Redacting half of an image | Pixels really erased, but the file goes from 2.0 to 5.8 MB: the image must be re-encoded |
 | Invisible text for searchable PDFs | Works, found by pdf.js |
 | OCR of a clean screenshot, Italian and English | 0.26 s, every word right |
+| OCR in a worker under the site's CSP, Edge | Works with our own files, 0.6 s loading included. Languages must be loaded by address: passed as data they fail (bug in tesseract.js 7.0.0) |
 | Join, speed, repeat, rotate, flip, crop, resize, replace audio | Right duration and size, 4 s clips |
 | 60 s of audio at 0.5x, 1.5x, 2x (`@soundtouchjs/core`) | About 0.1 s, pitch unchanged (440 Hz) |
 
@@ -175,10 +176,10 @@ Throwaway code outside the repository; Node 26 for PDF and OCR, Edge for video.
 | Package | License | Size |
 |---|---|---|
 | `@embedpdf/pdfium` | MIT; PDFium BSD-3-Clause and Apache-2.0 | 4.6 MB |
-| `tesseract.js-core`, Italian and English data | Apache-2.0 (data packaged as MIT) | 2.9 + 1.7 + 3.0 MB |
+| `tesseract.js`, Italian and English data | Apache-2.0 (data packaged as MIT) | 3.9 + 1.7 + 3.0 MB |
 | `@soundtouchjs/core` | MPL-2.0 | 76 kB |
 | `uqr` | MIT | 79 kB unpacked |
-| Arimo, Tinos, Cousine | OFL-1.1 | To be measured |
+| Arimo, Tinos, Cousine | OFL-1.1 | 5.4 MB in 12 files, only the used ones are downloaded |
 
 All texts go in the Licenses page, including the PDFium file that the build doesn't pick up by itself today.
 

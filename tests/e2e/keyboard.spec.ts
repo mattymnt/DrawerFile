@@ -11,7 +11,7 @@ async function tabTo(page: Page, name: string | RegExp, role: 'button' | 'link' 
   const target = page.getByRole(role, { name, exact: true }).first()
   for (let i = 0; i < 40; i++) {
     await page.keyboard.press('Tab')
-    const stop = await page.evaluate(() => {
+    const look = () => page.evaluate(() => {
       const el = document.activeElement as HTMLElement
       const shown = el.closest('label.choice') ?? el // i radio veri sono nascosti dentro l'etichetta
       const box = shown.getBoundingClientRect()
@@ -20,7 +20,11 @@ async function tabTo(page: Page, name: string | RegExp, role: 'button' | 'link' 
         outline: el.tagName === 'VIDEO' || getComputedStyle(shown).outlineStyle !== 'none' /* i comandi del video sono del browser */, visible: box.bottom > 0 && box.top < innerHeight && box.width > 0,
       }
     })
-    expect(stop, stop.what).toMatchObject({ body: false, outline: true, visible: true })
+    // WebKit scorre fino all'elemento qualche millisecondo dopo il Tab
+    await expect(async () => {
+      const stop = await look()
+      expect(stop, stop.what).toMatchObject({ body: false, outline: true, visible: true })
+    }).toPass({ timeout: 2_000 })
     if (await target.evaluate((el) => el === document.activeElement).catch(() => false)) return
   }
   throw new Error(`Non raggiunto con Tab: ${name}`)

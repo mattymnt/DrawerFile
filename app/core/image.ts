@@ -67,17 +67,31 @@ async function decodeHeic(file: File): Promise<ImageData> {
     const width = image.get_width()
     const height = image.get_height()
     checkSize(width, height)
-    const data = new ImageData(width, height, { colorSpace: isP3(bytes) ? 'display-p3' : 'srgb' })
+    const data = new ImageData(width, height)
     await new Promise<void>((resolve, reject) =>
       image.display(data, (ok: unknown) => (ok ? resolve() : reject(new ToolError('unreadable')))),
     )
-    if (data.colorSpace === 'srgb') return data
-    // il canvas è sRGB: scrivere e rileggere converte i colori
-    const ctx = new OffscreenCanvas(width, height).getContext('2d')!
-    ctx.putImageData(data, 0, 0)
-    return ctx.getImageData(0, 0, width, height)
+    if (isP3(bytes)) p3ToSrgb(data.data)
+    return data
   } finally {
     for (const i of images) i.free()
+  }
+}
+
+/** Sul posto. Conti nostri e non del canvas: Firefox ignora lo spazio colore di ImageData. */
+export function p3ToSrgb(px: Uint8ClampedArray): void {
+  const STEPS = 16383
+  const linear = Float32Array.from({ length: 256 }, (_, i) => (i <= 10 ? i / 255 / 12.92 : ((i / 255 + 0.055) / 1.055) ** 2.4))
+  const encoded = Uint8ClampedArray.from({ length: STEPS + 1 }, (_, i) => {
+    const v = i / STEPS
+    return 255 * (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055)
+  })
+  const out = (v: number) => encoded[Math.round(Math.min(1, Math.max(0, v)) * STEPS)]
+  for (let i = 0; i < px.length; i += 4) {
+    const r = linear[px[i]], g = linear[px[i + 1]], b = linear[px[i + 2]]
+    px[i] = out(1.22494 * r - 0.22494 * g)
+    px[i + 1] = out(-0.042057 * r + 1.042057 * g)
+    px[i + 2] = out(-0.019638 * r - 0.078636 * g + 1.098274 * b)
   }
 }
 

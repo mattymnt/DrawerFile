@@ -63,7 +63,7 @@ test('legge HEIC', async ({ page }) => {
 test('HEIC in Display P3: i colori restano quelli della foto', async ({ page }) => {
   await convert(page, 'p3.heic', 'PNG')
   const [r, g, b] = (await inspect(page, (await download(page)).bytes)).corner
-  // 200,60,60 in P3 vale circa 219,40,51 in sRGB: senza conversione resterebbe 200
+  // 200,60,60 in P3 vale 217,42,52 in sRGB: senza conversione resterebbe 200
   expect(r).toBeGreaterThan(212)
   expect(g).toBeLessThan(50)
   expect(b).toBeLessThan(58)

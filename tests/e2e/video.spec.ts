@@ -92,11 +92,12 @@ test('taglia da 1 a 3 secondi, da tastiera', async ({ page }) => {
 
 test('i temporanei di schede chiuse si cancellano, quelli di una scheda aperta no', async ({ page, context }) => {
   await open(page, 'converti-video')
+  test.skip(await page.evaluate(() => navigator.storage.getDirectory().then(() => false, () => true)), 'browser senza spazio privato')
   await page.evaluate(async () => {
+    await new Promise<void>((ok) => { void navigator.locks.request('tmp-aperta', () => { ok(); return new Promise(() => {}) }) }) // come nel sito: prima il lock, poi il file
     const dir = await (await navigator.storage.getDirectory()).getDirectoryHandle('temp', { create: true })
     await dir.getFileHandle('chiusa_1.mp4', { create: true })
     await dir.getFileHandle('aperta_1.mp4', { create: true })
-    void navigator.locks.request('tmp-aperta', () => new Promise(() => {}))
   })
   const other = await context.newPage()
   await open(other, 'converti-video')
@@ -106,4 +107,21 @@ test('i temporanei di schede chiuse si cancellano, quelli di una scheda aperta n
     for await (const name of (dir as any).keys()) names.push(name)
     return names
   })).toEqual(['aperta_1.mp4'])
+})
+
+test.describe('senza spazio privato (Safari in navigazione privata)', () => {
+  test.use({ serviceWorkers: 'block' })
+  test('il video si converte in memoria', async ({ page }) => {
+    let patched = false
+    await page.route(/\/assets\/worker-[^/]*\.js$/, async (route) => {
+      const response = await route.fetch()
+      patched = true
+      await route.fulfill({ response, body: `StorageManager.prototype.getDirectory = () => Promise.reject(new Error('no'));${await response.text()}` })
+    })
+    await open(page, 'converti-video', 'video.mp4')
+    await page.getByText('MKV', { exact: true }).click()
+    await page.getByRole('button', { name: 'Converti' }).click()
+    expect(Math.abs((await result(page, 'video.mkv')).duration - 4)).toBeLessThan(0.1)
+    expect(patched).toBe(true)
+  })
 })

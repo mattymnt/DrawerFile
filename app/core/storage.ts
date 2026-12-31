@@ -14,11 +14,21 @@ export function tabId(): string {
 /** Nel worker: l'id arriva dalla pagina. */
 export const setTab = (id: string) => { tab = id }
 
-const folder = async () => (await navigator.storage.getDirectory()).getDirectoryHandle('temp', { create: true })
+/** null dove il browser non dà lo spazio privato, per esempio in Safari in navigazione privata. */
+const folder = async () => {
+  try {
+    return await (await navigator.storage.getDirectory()).getDirectoryHandle('temp', { create: true })
+  } catch {
+    return null
+  }
+}
 
-// shortcut: createWritable nei worker manca prima di Safari 26; lì servirebbe createSyncAccessHandle
+/** null se non si può scrivere su disco: il risultato va tenuto in memoria. */
+// shortcut: anche Safari prima del 26 (senza createWritable) usa la memoria; createSyncAccessHandle se servono file grandi
 export async function createTempFile(ext: string) {
-  const handle = await (await folder()).getFileHandle(`${tab}_${crypto.randomUUID()}.${ext}`, { create: true })
+  const dir = await folder()
+  if (!dir || !('createWritable' in FileSystemFileHandle.prototype)) return null
+  const handle = await dir.getFileHandle(`${tab}_${crypto.randomUUID()}.${ext}`, { create: true })
   const writable = await handle.createWritable()
   /** Da chiamare dopo che `writable` è stato chiuso. */
   return { writable, finish: () => handle.getFile() }
@@ -27,8 +37,12 @@ export async function createTempFile(ext: string) {
 /** Cancella i file delle schede chiuse. */
 export async function cleanTempFiles(): Promise<void> {
   const dir = await folder()
+  if (!dir) return
+  // prima i nomi, poi i lock: al contrario si cancellerebbe il file di una scheda aperta nel frattempo
+  const names: string[] = []
+  for await (const name of (dir as unknown as { keys(): AsyncIterable<string> }).keys()) names.push(name)
   const held = new Set((await navigator.locks.query()).held!.map((lock) => lock.name))
-  for await (const name of (dir as unknown as { keys(): AsyncIterable<string> }).keys()) {
+  for (const name of names) {
     if (!held.has(`tmp-${name.split('_')[0]}`)) await dir.removeEntry(name).catch(() => {})
   }
 }

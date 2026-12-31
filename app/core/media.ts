@@ -1,6 +1,6 @@
 // Funzioni comuni per video (e più avanti audio) con Mediabunny. Nelle pagine va importato solo con import().
 import {
-  ALL_FORMATS, BlobSource, canEncodeAudio, Conversion, FlacOutputFormat, getFirstEncodableVideoCodec, Input, MkvOutputFormat, MovOutputFormat, Mp3OutputFormat, Mp4OutputFormat,
+  ALL_FORMATS, BlobSource, BufferTarget, canEncodeAudio, Conversion, FlacOutputFormat, getFirstEncodableVideoCodec, Input, MkvOutputFormat, MovOutputFormat, Mp3OutputFormat, Mp4OutputFormat,
   OggOutputFormat, Output, StreamTarget, WavOutputFormat, WebMOutputFormat,
   type ConversionAudioOptions, type ConversionVideoOptions,
 } from 'mediabunny'
@@ -76,7 +76,8 @@ export async function convertMedia(
     await ensureSpace(file.size)
     const [Format, mime] = outputs[o.format]
     const temp = await createTempFile(o.format)
-    const output = new Output({ format: new Format(), target: new StreamTarget(temp.writable, { chunked: true }) })
+    const target = temp ? new StreamTarget(temp.writable, { chunked: true }) : new BufferTarget()
+    const output = new Output({ format: new Format(), target })
     const conversion = await Conversion.init({ input, output, video: toAudio ? { discard: true } : o.video, audio: o.audio, trim: o.trim, showWarnings: false })
     // una traccia principale persa per colpa del codec: meglio fermarsi prima di iniziare
     const main = [await input.getPrimaryVideoTrack(), await input.getPrimaryAudioTrack()]
@@ -85,7 +86,7 @@ export async function convertMedia(
     }
     conversion.onProgress = (ratio) => onProgress({ stage: 'processing', ratio })
     await conversion.execute()
-    const result = await temp.finish()
+    const result = temp ? await temp.finish() : new Blob([(target as BufferTarget).buffer!])
     return { name: renameTo(file.name, o.format), blob: result.slice(0, result.size, mime) }
   } catch (error) {
     if ((error as Error).name === 'QuotaExceededError') throw new ToolError('no-space', file.name)

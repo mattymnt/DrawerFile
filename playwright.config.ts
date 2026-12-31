@@ -12,7 +12,8 @@ export default defineConfig({
   projects: process.env.CI
     ? [
         { name: 'chromium', use: devices['Desktop Chrome'] },
-        { name: 'firefox', use: devices['Desktop Firefox'] },
+        // Firefox apre in una scheda i WebP e AVIF appena scaricati, e Playwright non vede il download
+        { name: 'firefox', use: { ...devices['Desktop Firefox'], launchOptions: { firefoxUserPrefs: { 'browser.download.viewableInternally.enabledTypes': '' } } } },
         { name: 'webkit', use: devices['Desktop Safari'] },
       ]
     : [{ name: 'edge', use: { ...devices['Desktop Edge'], channel: 'msedge' } }],

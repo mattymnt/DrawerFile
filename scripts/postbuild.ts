@@ -1,6 +1,6 @@
 // Dopo la build: CSP nelle pagine, divisione dei file grandi, service worker, controllo di licenze e dimensioni, testi delle licenze, pagina 404.
 import { createHash } from 'node:crypto'
-import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 
 export const MAX_BYTES = 26_214_400 // limite per file di Cloudflare Pages
@@ -42,7 +42,10 @@ export function productionDependencies(): Dependency[] {
 }
 
 /** Motori e modelli per app/core/assets.ts: id → file da pubblicare a parti. */
-const BIG_FILES: Record<string, string> = {}
+const BIG_FILES: Record<string, string> = {
+  'ort-wasm': 'node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.wasm', // solo processore
+  u2netp: 'models/u2netp.onnx', // rimuovi sfondo (release v0.0.0 di rembg)
+}
 const PART_BYTES = 20 * 1024 * 1024
 
 export function splitParts(file: Buffer) {
@@ -70,9 +73,13 @@ export function splitFiles(files: { path: string; size: number }[]) {
   return { shell, engines }
 }
 
+// questi pacchetti non includono il testo: sta in scripts/licenses
+const TEXT_ELSEWHERE = ['onnxruntime-web', 'onnxruntime-common', 'guid-typescript']
+
 function licenseTexts(deps: Dependency[]): string {
   const texts = deps.flatMap(({ path, name, version, license }) => {
     const file = readdirSync(path).find((f) => /^(licen[sc]e|copying)/i.test(f))
+    if (!file && TEXT_ELSEWHERE.includes(name)) return []
     if (!file) throw new Error(`Manca il testo della licenza di ${name}`)
     // jSquash tiene a parte la licenza del codec compilato (libwebp, oxipng)
     const codec = join(path, 'codec/LICENSE.codec.md')
@@ -103,6 +110,9 @@ function main() {
   for (const part of Object.values(BIG_FILES).flatMap((path) => splitParts(readFileSync(path)))) {
     writeFileSync(join(root, 'parts', part.sha256), part.bytes)
   }
+
+  // Vite copia anche il motore dentro assets/, ma la pagina usa solo le parti
+  for (const name of readdirSync(join(root, 'assets'))) if (/^ort-.*\.wasm$/.test(name)) rmSync(join(root, 'assets', name))
 
   // senza 404.html Cloudflare risponde a ogni indirizzo sbagliato con la pagina iniziale, anche al posto di uno script
   if (existsSync(join(root, '__spa-fallback.html'))) renameSync(join(root, '__spa-fallback.html'), join(root, '404.html'))

@@ -28,7 +28,11 @@ async function run(page: Page, slug: string, action: string, file: string, forma
   await page.locator('input[type=file]').setInputFiles(file)
   if (format) await page.locator('label.choice', { hasText: format }).click()
   await page.getByRole('button', { name: action, exact: true }).click()
-  await expect(page.getByRole('heading', { name: 'Fatto' })).toBeVisible({ timeout: 60_000 })
+  const done = page.getByRole('heading', { name: 'Fatto' })
+  const confirm = page.getByRole('button', { name: 'Scarica e continua' })
+  await expect(done.or(confirm)).toBeVisible({ timeout: 60_000 })
+  if (await confirm.isVisible()) await confirm.click()
+  await expect(done).toBeVisible({ timeout: 60_000 })
 }
 
 for (const { id, category, accept, text } of tools) {

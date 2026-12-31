@@ -16,7 +16,7 @@ const meta: ToolMeta = {
       faq: [
         { q: 'Il file viene caricato online?', a: 'No. Viene elaborato sul tuo dispositivo e non esce mai.' },
         { q: 'Il testo resta selezionabile?', a: 'Sì. Si riducono solo le immagini; testo e disegni restano come sono.' },
-        { q: 'Perché il file non è diventato più piccolo?', a: 'Se il PDF contiene soprattutto testo, o immagini già piccole, non c’è quasi niente da ridurre e resta l’originale. Restano come sono anche le immagini trasparenti e quelle a colori per la stampa (CMYK).' },
+        { q: 'Perché il file non è diventato più piccolo?', a: 'Se il PDF contiene soprattutto testo, o immagini già piccole, non c’è quasi niente da ridurre e resta l’originale. Restano come sono anche le immagini trasparenti e quelle a colori per la stampa (CMYK). Un PDF che vieta le modifiche resta com’è.' },
       ],
       keywords: ['comprimere', 'ridurre', 'peso', 'leggero', 'dimensione'],
     },
@@ -29,7 +29,7 @@ const meta: ToolMeta = {
       faq: [
         { q: 'Is my file uploaded?', a: 'No. It is processed on your device and never leaves it.' },
         { q: 'Can I still select the text?', a: 'Yes. Only images are shrunk; text and drawings stay as they are.' },
-        { q: 'Why isn’t the file smaller?', a: 'If the PDF is mostly text, or its images are already small, there is almost nothing to shrink and the original is kept. Transparent images and print colors (CMYK) also stay as they are.' },
+        { q: 'Why isn’t the file smaller?', a: 'If the PDF is mostly text, or its images are already small, there is almost nothing to shrink and the original is kept. Transparent images and print colors (CMYK) also stay as they are. A PDF that forbids changes is left as it is.' },
       ],
       keywords: ['compress', 'reduce', 'size', 'smaller', 'shrink'],
     },

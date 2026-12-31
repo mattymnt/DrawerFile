@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs'
 import { beforeAll, expect, test } from 'vitest'
-import { addPassword, removePassword } from '../tools/pdf-password/process'
+import process, { addPassword, removePassword } from '../tools/pdf-password/process'
 import { loadEngine, PdfFile, type Rect } from './pdfium'
 
 const fixture = (name: string) => new Uint8Array(readFileSync(`tests/fixtures/pdf/${name}.pdf`))
@@ -69,4 +69,9 @@ test('100 opens and closes do not grow the memory by more than 10 MB', async () 
   const before = engine.pdfium.HEAPU8.byteLength
   for (let i = 0; i < 100; i++) await cycle()
   expect(engine.pdfium.HEAPU8.byteLength - before).toBeLessThanOrEqual(10 * 1024 * 1024)
+})
+
+test('a password too long for other readers is refused', async () => {
+  const file = new File([fixture('browser')], 'a.pdf')
+  await expect(process([file], { mode: 'add', password: 'à'.repeat(64) }, () => {})).rejects.toMatchObject({ code: 'password-long' })
 })

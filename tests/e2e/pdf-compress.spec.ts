@@ -52,3 +52,45 @@ test('a PDF with nothing to shrink is given back unchanged', async ({ page }) =>
   expect(out.equals(readFileSync('tests/fixtures/pagina.pdf'))).toBe(true)
   await expect(page.getByText('Non c’è quasi niente da ridurre: resta l’originale')).toBeVisible()
 })
+
+/** A page with a large photo and, beside it, things PDFium can't write back when it regenerates a page. */
+async function tricky() {
+  const { PDFDocument, PDFName } = await import('pdf-lib')
+  const doc = await PDFDocument.create()
+  const jpg = new Uint8Array(readFileSync('tests/fixtures/pdf/photo.jpg'))
+  const page = doc.addPage([595, 842])
+  page.drawImage(await doc.embedJpg(jpg), { x: 50, y: 550, width: 375, height: 250 })
+  // the same bytes again, this time fully transparent through a mask
+  const hidden = await doc.embedJpg(jpg)
+  page.drawImage(hidden, { x: 50, y: 50, width: 150, height: 100 })
+  await hidden.embed()
+  const mask = doc.context.stream(new Uint8Array(4), { Type: 'XObject', Subtype: 'Image', Width: 2, Height: 2, ColorSpace: 'DeviceGray', BitsPerComponent: 8 })
+  ;(doc.context.lookup(hidden.ref) as any).dict.set(PDFName.of('SMask'), doc.context.register(mask))
+  // a spot color
+  const tint = doc.context.obj({ FunctionType: 2, Domain: [0, 1], C0: [1, 1, 1], C1: [1, 0.5, 0], N: 1 })
+  const spot = doc.context.obj(['Separation', 'Spot', 'DeviceRGB', tint])
+  page.node.Resources()!.set(PDFName.of('ColorSpace'), doc.context.obj({ CS1: spot }))
+  const paint = doc.context.register(doc.context.stream('q /CS1 cs 1 scn 300 100 200 200 re f Q'))
+  page.node.addContentStream(paint)
+  return Buffer.from(await doc.save())
+}
+
+test('spot colors and masked copies of a photo survive compression', async ({ page }) => {
+  const original = await tricky()
+  await page.goto('/it/comprimi-pdf/')
+  await page.waitForSelector('html[data-ready]')
+  await page.locator('input[type=file]').setInputFiles({ name: 'spot.pdf', mimeType: 'application/pdf', buffer: original })
+  await page.getByRole('button', { name: 'Comprimi', exact: true }).click()
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('link', { name: /^Scarica / }).click()])
+  const out = readFileSync(await download.path())
+  expect(out.length).toBeLessThan(original.length)
+  // the spot square, and where the transparent copy is
+  const points: [number, number][] = [[400, 642], [125, 742]]
+  expect((await look(page, out, points)).colors).toEqual((await look(page, original, points)).colors)
+})
+
+test('a PDF that forbids changes is kept as it is, and it says why', async ({ page }) => {
+  const out = await compress(page, 'tests/fixtures/pdf/owner-only.pdf')
+  expect(out.equals(readFileSync('tests/fixtures/pdf/owner-only.pdf'))).toBe(true)
+  await expect(page.getByText('Il PDF vieta le modifiche: resta l’originale')).toBeVisible()
+})

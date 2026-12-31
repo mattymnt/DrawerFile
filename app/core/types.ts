@@ -4,7 +4,7 @@ export type Stage = 'loading' | 'reading' | 'processing' | 'saving'
 export type ErrorCode =
   | 'unreadable' | 'unsupported' | 'encrypted' | 'too-large'
   | 'animated' | 'pages' | 'no-space' | 'no-audio' | 'download' | 'target-too-small' | 'unknown'
-  | 'password-missing' | 'password-wrong' | 'no-images' | 'no-text' | 'letters' | 'redaction' | 'one-file' | 'no-qr-text'
+  | 'password-missing' | 'password-wrong' | 'no-images' | 'no-text' | 'letters' | 'redaction' | 'one-file' | 'no-qr-text' | 'password-long'
 
 export class ToolError extends Error {
   constructor(public code: ErrorCode, public file?: string) {
@@ -13,7 +13,7 @@ export class ToolError extends Error {
   }
 }
 
-export type Note = 'alreadyOptimized' | 'firstFrame' | 'overTarget' | 'pageAsImage' | 'nothingToShrink'
+export type Note = 'alreadyOptimized' | 'firstFrame' | 'overTarget' | 'pageAsImage' | 'nothingToShrink' | 'protectedKept'
 /** `from`: starting bytes, if the file comes from more than one */
 export interface OutputFile { name: string; blob: Blob; note?: Note; from?: number }
 export interface FileFailure { name: string; error: ErrorCode }

@@ -24,6 +24,8 @@ export const removePassword = (bytes: Uint8Array, password: string) =>
 
 const process: ProcessFn<Options> = async ([file], { mode, password }, onProgress) => {
   if (!password) throw new ToolError('password-missing')
+  // AES-256 keeps 127 bytes: other readers refuse the file if the password is longer
+  if (mode === 'add' && new TextEncoder().encode(password).length > 127) throw new ToolError('password-long')
   onProgress({ stage: 'processing', ratio: null })
   const bytes = new Uint8Array(await file.arrayBuffer())
   const done = await (mode === 'add' ? addPassword : removePassword)(bytes, password)

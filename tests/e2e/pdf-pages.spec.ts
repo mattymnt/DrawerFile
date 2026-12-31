@@ -49,3 +49,45 @@ test('200 pages open quickly and the worker ends with the file', async ({ page }
   await page.getByRole('button', { name: 'Togli tutto' }).click()
   await closed
 })
+
+/** Two pages that inherit size and fonts from a node in the middle of the page tree. */
+async function nested() {
+  const { PDFName, StandardFonts } = await import('pdf-lib')
+  const doc = await PDFDocument.create()
+  const font = await doc.embedFont(StandardFonts.Helvetica)
+  const pages = [1, 2].map((n) => {
+    const page = doc.addPage([300, 400])
+    page.drawText(`pagina ${n}`, { x: 40, y: 200, font })
+    return page
+  })
+  const root = doc.catalog.Pages()
+  const rootRef = doc.catalog.get(PDFName.of('Pages'))!
+  const node = doc.context.obj({ Type: 'Pages', Parent: rootRef, Kids: pages.map((p) => p.ref), Count: 2, MediaBox: [0, 0, 300, 400], Resources: pages[0].node.Resources()! })
+  const nodeRef = doc.context.register(node)
+  for (const page of pages) {
+    page.node.set(PDFName.of('Parent'), nodeRef)
+    page.node.delete(PDFName.of('MediaBox'))
+    page.node.delete(PDFName.of('Resources'))
+  }
+  root.set(PDFName.of('Kids'), doc.context.obj([nodeRef]))
+  return Buffer.from(await doc.save({ updateFieldAppearances: false }))
+}
+
+test('reordering keeps what pages inherit from the page tree', async ({ page }) => {
+  await page.goto('/it/ordina-ruota-pagine-pdf/')
+  await page.waitForSelector('html[data-ready]')
+  await page.locator('input[type=file]').setInputFiles({ name: 'albero.pdf', mimeType: 'application/pdf', buffer: await nested() })
+  await page.getByRole('button', { name: 'Pagina 2: sposta prima' }).click()
+  await page.getByRole('button', { name: 'Crea il PDF' }).click()
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('link', { name: /^Scarica / }).click()])
+  const { getDocument } = await import('pdfjs-dist/legacy/build/pdf.mjs')
+  const doc = await getDocument({ data: new Uint8Array(readFileSync(await download.path())) }).promise
+  for (const [n, text] of ['pagina 2', 'pagina 1'].entries()) {
+    const found = await doc.getPage(n + 1)
+    expect(found.view).toEqual([0, 0, 300, 400])
+    const content = await found.getTextContent()
+    expect(content.items.map((i) => ('str' in i ? i.str : '')).join('')).toBe(text)
+    expect((await found.getOperatorList()).fnArray.length).toBeGreaterThan(0)
+    expect(Object.values(content.styles)[0].fontFamily).toBeTruthy()
+  }
+})

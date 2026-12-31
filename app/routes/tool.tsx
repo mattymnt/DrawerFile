@@ -29,7 +29,7 @@ export const meta: MetaFunction = ({ location, params }) => {
 
 const errorText: Partial<Record<ErrorCode, MessageKey>> = {
   unreadable: 'errUnreadable', 'too-large': 'errTooLarge', 'no-space': 'errNoSpace', unsupported: 'errUnsupported', animated: 'errAnimated', encrypted: 'errEncrypted', pages: 'errPages', 'no-audio': 'errNoAudio', 'target-too-small': 'errTarget', download: 'errDownload',
-  'password-missing': 'errPasswordMissing', 'password-wrong': 'errPasswordWrong', 'no-images': 'errNoImages', 'no-text': 'errNoText', letters: 'errLetters', redaction: 'errRedaction', 'one-file': 'errOneFile', 'no-qr-text': 'errNoQrText',
+  'password-missing': 'errPasswordMissing', 'password-wrong': 'errPasswordWrong', 'no-images': 'errNoImages', 'no-text': 'errNoText', letters: 'errLetters', redaction: 'errRedaction', 'one-file': 'errOneFile', 'no-qr-text': 'errNoQrText', 'password-long': 'errPasswordLong',
 }
 const CONFIRM_OVER = 10_000_000 // bytes
 // key tied to the file, not the position: when moved, focus stays on its button

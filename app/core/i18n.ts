@@ -61,6 +61,8 @@ const it = {
   errAnimated: 'Le immagini animate non sono supportate: resterebbe un solo fotogramma.',
   errNoSpace: 'Non c’è abbastanza spazio libero sul dispositivo.',
   errUnsupported: 'Questo formato non è supportato dal tuo browser.',
+  errEncrypted: 'Il PDF è protetto da password: usane una copia senza protezione.',
+  errPages: 'Controlla le pagine: scrivi numeri che esistono nel documento, per esempio 1-3, 5.',
   errUnknown: 'Qualcosa è andato storto. Riprova: i tuoi file sono ancora qui.',
 }
 export type MessageKey = keyof typeof it
@@ -125,6 +127,8 @@ const en: Record<MessageKey, string> = {
   errAnimated: 'Animated images are not supported: only one frame would be left.',
   errNoSpace: 'There isn’t enough free space on your device.',
   errUnsupported: 'Your browser doesn’t support this format.',
+  errEncrypted: 'This PDF is password protected: use a copy without protection.',
+  errPages: 'Check the pages: type numbers that exist in the document, for example 1-3, 5.',
   errUnknown: 'Something went wrong. Try again: your files are still here.',
 }
 export const messages = { it, en }

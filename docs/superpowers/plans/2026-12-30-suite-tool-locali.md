@@ -238,7 +238,7 @@ Approvate il 2026-12-30. L'ordine è quello di esecuzione.
 
 ### Task 32: PDF in JPG
 
-- [ ] `app/tools/pdf-to-image/` con pdf.js (Apache-2.0): tutte le pagine o intervalli, ZIP. PDF protetto: messaggio specifico. Commit.
+- [x] `app/tools/pdf-to-image/` con pdf.js (Apache-2.0): tutte le pagine o intervalli, ZIP. PDF protetto: messaggio specifico. Commit.
 
 ---
 

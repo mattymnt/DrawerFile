@@ -35,7 +35,7 @@ async function run(page: Page, slug: string, action: string, file: string, forma
 for (const { id, category, accept, text } of tools) {
   test(`${id}: nessun invio e nessuna violazione`, async ({ context, page, baseURL }) => {
     const problems = await watch(context, page, baseURL!)
-    await run(page, text.it.slug, text.it.action, accept.includes('.png') ? samples[category]! : 'tests/fixtures/rosso.heic')
+    await run(page, text.it.slug, text.it.action, accept.includes('.pdf') ? 'tests/fixtures/pagina.pdf' : accept.includes('.png') ? samples[category]! : 'tests/fixtures/rosso.heic')
     expect(problems).toEqual([])
   })
 }

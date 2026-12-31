@@ -29,6 +29,6 @@ test('offline: subito la struttura, i motori solo dopo il primo uso', () => {
   const size = 1000
   expect(splitFiles([
     { path: '/index.html', size }, { path: '/it/index.html', size }, { path: '/404.html', size }, { path: '/_headers', size },
-    { path: '/assets/a.js', size }, { path: '/assets/heic.js', size: 2_000_000 }, { path: '/assets/a.wasm', size },
-  ])).toEqual({ shell: ['/', '/it/', '/assets/a.js'], engines: ['/assets/heic.js', '/assets/a.wasm'] })
+    { path: '/assets/a.js', size }, { path: '/assets/heic.js', size: 2_000_000 }, { path: '/assets/a.wasm', size }, { path: '/pdfjs-6/cmaps/a.bcmap', size },
+  ])).toEqual({ shell: ['/', '/it/', '/assets/a.js'], engines: ['/assets/heic.js', '/assets/a.wasm', '/pdfjs-6/cmaps/a.bcmap'] })
 })

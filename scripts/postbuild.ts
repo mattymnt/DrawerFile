@@ -1,6 +1,6 @@
 // Dopo la build: CSP nelle pagine, service worker, controllo di licenze e dimensioni, testi delle licenze, pagina 404.
 import { createHash } from 'node:crypto'
-import { existsSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 
 export const MAX_BYTES = 26_214_400 // limite per file di Cloudflare Pages
@@ -36,7 +36,8 @@ export type Dependency = { path: string; name: string; version: string; license?
 export function productionDependencies(): Dependency[] {
   const { packages } = JSON.parse(readFileSync('package-lock.json', 'utf8'))
   return Object.entries<any>(packages)
-    .filter(([path, p]) => path && !p.dev && !p.devOptional)
+    // @napi-rs: canvas facoltativo di pdf.js per Node, nel sito non arriva
+    .filter(([path, p]) => path && !p.dev && !p.devOptional && !path.includes('node_modules/@napi-rs/'))
     .map(([path, p]) => ({ path, name: path.split('node_modules/').at(-1)!, version: p.version, license: p.license }))
 }
 
@@ -48,7 +49,7 @@ export function splitFiles(files: { path: string; size: number }[]) {
   for (const { path, size } of files) {
     if (path === '/404.html' || path === '/_headers') continue
     // Cloudflare serve le pagine con la barra finale: /it/index.html sarebbe un reindirizzamento
-    if (path.endsWith('.wasm') || size > PRECACHE_MAX) engines.push(path)
+    if (path.endsWith('.wasm') || path.startsWith('/pdfjs-') || size > PRECACHE_MAX) engines.push(path)
     else shell.push(path.replace(/index\.html$/, ''))
   }
   return { shell, engines }
@@ -75,6 +76,13 @@ function main() {
   const forbidden = deps.filter((d) => isForbidden(d.license))
   if (forbidden.length) throw new Error(`Licenze non ammesse: ${forbidden.map((d) => `${d.name} (${d.license})`).join(', ')}`)
   writeFileSync(join(root, 'licenses.txt'), licenseTexts(deps))
+
+  // file che pdf.js scarica quando servono; fuori i Liberation (GPL) e il motore degli script nei PDF
+  const pdfjs = 'node_modules/pdfjs-dist'
+  const { version: pdfVersion } = JSON.parse(readFileSync(`${pdfjs}/package.json`, 'utf8'))
+  for (const dir of ['cmaps', 'iccs', 'standard_fonts', 'wasm']) {
+    cpSync(`${pdfjs}/${dir}`, join(root, `pdfjs-${pdfVersion}`, dir), { recursive: true, filter: (from) => !/Liberation|LIBERATION|quickjs|QUICKJS/.test(from) })
+  }
 
   // senza 404.html Cloudflare risponde a ogni indirizzo sbagliato con la pagina iniziale, anche al posto di uno script
   if (existsSync(join(root, '__spa-fallback.html'))) renameSync(join(root, '__spa-fallback.html'), join(root, '404.html'))

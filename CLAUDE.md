@@ -12,7 +12,7 @@ Sito statico, gratuito e open source, con tool per immagini, video, audio e PDF.
 - Un tool = una cartella in `app/tools/<id>/`.
 
 ## Stack previsto
-TypeScript, Vite, React Router (`ssr: false` + `prerender`), Tailwind, shadcn/ui, Mediabunny, ONNX Runtime Web, pdf-lib.
+TypeScript, Vite, React Router (`ssr: false` + `prerender`), Tailwind, shadcn/ui, Mediabunny, ONNX Runtime Web, pdf-lib, pdf.js.
 
 ## Comandi
 `npm run dev`, `npm run build`, `npm test`, `npm run test:e2e`, `npm run typecheck`.

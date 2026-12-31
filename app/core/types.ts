@@ -13,7 +13,8 @@ export class ToolError extends Error {
 }
 
 export type Note = 'alreadyOptimized' | 'firstFrame' | 'overTarget'
-export interface OutputFile { name: string; blob: Blob; note?: Note }
+/** `from`: byte di partenza, se il file nasce da più di uno */
+export interface OutputFile { name: string; blob: Blob; note?: Note; from?: number }
 export interface FileFailure { name: string; error: ErrorCode }
 export type FileResult = OutputFile | FileFailure
 export type OnProgress = (p: { stage: Stage; ratio: number | null }) => void

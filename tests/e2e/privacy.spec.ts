@@ -7,7 +7,7 @@ const tools: ToolMeta[] = await Promise.all(
   readdirSync('app/tools').map(async (id) => (await import(`../../app/tools/${id}/meta.ts`)).default),
 )
 // shortcut: un campione per le sole immagini; aggiungere le altre categorie con la Fase 2
-const samples: Partial<Record<ToolMeta['category'], string>> = { image: 'tests/fixtures/trasparente.png' }
+const samples: Partial<Record<ToolMeta['category'], string>> = { image: 'tests/fixtures/trasparente.png', pdf: 'tests/fixtures/trasparente.png' }
 
 /** Richieste vietate e violazioni CSP di pagina, worker e service worker. */
 async function watch(context: BrowserContext, page: Page, baseURL: string) {

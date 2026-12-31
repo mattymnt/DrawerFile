@@ -1,4 +1,4 @@
-import { Check, Download, TriangleAlert } from 'lucide-react'
+import { ArrowDown, ArrowUp, Check, Download, TriangleAlert } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useParams, Link, type MetaFunction } from 'react-router'
 import { Compare } from '../components/Compare'
@@ -27,6 +27,11 @@ export const meta: MetaFunction = ({ location, params }) => {
 const errorText: Partial<Record<ErrorCode, MessageKey>> = {
   unreadable: 'errUnreadable', 'too-large': 'errTooLarge', 'no-space': 'errNoSpace', unsupported: 'errUnsupported', animated: 'errAnimated',
 }
+// chiave legata al file e non al posto: spostandolo, il focus resta sul suo pulsante
+const ids = new WeakMap<File, number>()
+let lastId = 0
+const idOf = (file: File) => ids.get(file) ?? (ids.set(file, ++lastId), lastId)
+
 type ResultFile = { name: string; size: number; url: string; note?: Note }
 type Pair = { before: string; after: string; name: string }
 type State =
@@ -65,6 +70,7 @@ function Workspace({ tool, lang }: { tool: ToolMeta; lang: Lang }) {
   const working = useRef<HTMLParagraphElement>(null)
   const start = useRef<HTMLButtonElement>(null)
   const lastStep = useRef<State['step']>('ready')
+  const [moved, setMoved] = useState('')
 
   useEffect(() => {
     const waiting = getPendingFiles()
@@ -88,6 +94,14 @@ function Workspace({ tool, lang }: { tool: ToolMeta; lang: Lang }) {
     setState({ step: 'ready' })
   }
 
+  function move(from: number, to: number) {
+    if (to < 0 || to >= files.length) return
+    const next = [...files]
+    ;[next[from], next[to]] = [next[to], next[from]]
+    setMoved(`${files[from].name}: ${t(lang, 'position')} ${to + 1}/${files.length}`)
+    pick(next)
+  }
+
   async function run() {
     const controller = (job.current = new AbortController())
     setState({ step: 'busy', ratio: null })
@@ -109,7 +123,7 @@ function Workspace({ tool, lang }: { tool: ToolMeta; lang: Lang }) {
       const i = ui.compare ? out.findIndex((f) => !f.note || f.note === 'overTarget') : -1
       const pair = i < 0 ? undefined : { before: URL.createObjectURL(out[i].source), after: links[i].url, name: links[i].name }
       const made = out.map((f, i) => new File([f.blob], names[i], { type: f.blob.type }))
-      setState({ step: 'done', links, failed, before: out.reduce((n, f) => n + f.source.size, 0), zip, pair, files: made })
+      setState({ step: 'done', links, failed, before: out.reduce((n, f) => n + (f.from ?? f.source.size), 0), zip, pair, files: made })
     } catch (error) {
       setState({ step: 'ready', error: (error as Error).name === 'AbortError' ? undefined : error instanceof ToolError ? { code: error.code, file: error.file } : { code: 'unknown' } })
     }
@@ -136,13 +150,21 @@ function Workspace({ tool, lang }: { tool: ToolMeta; lang: Lang }) {
                 {files.length === 1 && !pair && !ui.ownPreview && <div className="mb-2"><Preview file={files[0]} heic alt={`${t(lang, 'preview')} ${files[0].name}`} className={large} /></div>}
                 <ul className="grid gap-2">
                   {files.map((f, i) => (
-                    <li key={i} className="flex items-center gap-3 rounded-xl border border-(--hair) p-3">
+                    <li key={idOf(f)} className="flex min-w-0 flex-wrap items-center gap-3 rounded-xl border border-(--hair) p-3">
                       {files.length > 1 && <Preview file={f} className="size-12" />}
                       <span className="min-w-0 flex-1 truncate">{f.name}</span>
                       <span className="tabular-nums text-(--muted)">{formatSize(f.size, lang)}</span>
+                      {ui.reorder && files.length > 1 && state.step === 'ready' && (
+                        <span className="ml-auto flex gap-1">
+                          {/* aria-disabled e non disabled: agli estremi il focus non deve sparire */}
+                          <button type="button" className="btn px-0 min-w-11 aria-disabled:opacity-40" aria-disabled={i === 0} aria-label={`${t(lang, 'moveUp')}: ${f.name}`} onClick={() => move(i, i - 1)}><ArrowUp size={18} aria-hidden /></button>
+                          <button type="button" className="btn px-0 min-w-11 aria-disabled:opacity-40" aria-disabled={i === files.length - 1} aria-label={`${t(lang, 'moveDown')}: ${f.name}`} onClick={() => move(i, i + 1)}><ArrowDown size={18} aria-hidden /></button>
+                        </span>
+                      )}
                     </li>
                   ))}
                 </ul>
+                {ui.reorder && <p role="status" className="sr-only">{moved}</p>}
                 {state.step !== 'busy' && <button type="button" className="btn mt-3" onClick={() => pick([])}>{t(lang, state.step === 'done' ? 'other' : 'remove')}</button>}
               </div>
               {state.step === 'done' ? (
@@ -159,7 +181,7 @@ function Workspace({ tool, lang }: { tool: ToolMeta; lang: Lang }) {
                   )}
                   {state.zip && <a className="btn btn-solid" href={state.zip} download="files.zip"><Download size={18} aria-hidden />{t(lang, 'downloadAll')}</a>}
                   {state.links.length > 1 && !state.zip && <p>{t(lang, 'zipFailed')}</p>}
-                  {state.links.length === 1 && !pair && <Picture src={state.links[0].url} alt={`${t(lang, 'preview')} ${state.links[0].name}`} className={large} />}
+                  {state.links.length === 1 && !pair && state.files[0].type.startsWith('image/') && <Picture src={state.links[0].url} alt={`${t(lang, 'preview')} ${state.links[0].name}`} className={large} />}
                   {state.links.map((l) => (
                     <div key={l.url} className="grid min-w-0 gap-1">
                       <div className="flex min-w-0 items-center gap-3">

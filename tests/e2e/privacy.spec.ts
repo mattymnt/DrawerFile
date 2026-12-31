@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type BrowserContext, type Page } from '@playwright/test'
-import { sampleFor, tools } from './samples'
+import { sampleFor, setup, tools } from './samples'
 
 /** Forbidden requests and CSP violations of page, worker and service worker. */
 async function watch(context: BrowserContext, page: Page, baseURL: string) {
@@ -16,11 +16,12 @@ async function watch(context: BrowserContext, page: Page, baseURL: string) {
     addEventListener('securitypolicyviolation', (e) => (window as any).cspProblem(`${e.violatedDirective}: ${e.blockedURI}`)))
   return problems
 }
-async function run(page: Page, slug: string, action: string, file: string, format?: string) {
+async function run(page: Page, slug: string, action: string, file: string, format?: string, prepare?: (page: Page) => Promise<void>) {
   await page.goto(`/it/${slug}/`)
   await page.waitForSelector('html[data-ready]')
   await page.locator('input[type=file]').setInputFiles(file)
   if (format) await page.locator('label.choice', { hasText: format }).click()
+  await prepare?.(page)
   await page.getByRole('button', { name: action, exact: true }).click()
   const done = page.getByRole('heading', { name: 'Fatto' })
   const confirm = page.getByRole('button', { name: 'Scarica e continua' })
@@ -32,7 +33,7 @@ async function run(page: Page, slug: string, action: string, file: string, forma
 for (const tool of tools) {
   test(`${tool.id}: nothing sent and no violations`, async ({ context, page, baseURL }) => {
     const problems = await watch(context, page, baseURL!)
-    await run(page, tool.text.it.slug, tool.text.it.action, sampleFor(tool))
+    await run(page, tool.text.it.slug, tool.text.it.action, sampleFor(tool), undefined, setup[tool.id])
     expect(problems).toEqual([])
   })
 }

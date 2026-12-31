@@ -1,4 +1,5 @@
 import { readdirSync } from 'node:fs'
+import type { Page } from '@playwright/test'
 import type { ToolMeta } from '../../app/core/types'
 
 export const tools: ToolMeta[] = await Promise.all(
@@ -11,3 +12,6 @@ export function sampleFor({ id, accept }: ToolMeta): string {
   if (!found) throw new Error(`No test file for ${id}: add one in tests/fixtures`)
   return `tests/fixtures/${found[1]}`
 }
+
+/** By tool id: steps before pressing the action button, for tools that need one more. */
+export const setup: Record<string, (page: Page) => Promise<void>> = {}

@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
-import { sampleFor, tools } from './samples'
+import { sampleFor, setup, tools } from './samples'
 
 // 1280x720 at 200% zoom
 test.use({ viewport: { width: 640, height: 360 }, reducedMotion: 'reduce' } as object)
@@ -48,6 +48,7 @@ for (const tool of tools) {
     await tabTo(page, 'Scegli i file')
     await pickByKeyboard(page, sampleFor(tool))
     await expect(page.getByRole('list', { name: 'File scelti' })).toBeFocused()
+    await setup[tool.id]?.(page)
     await fits(page)
     await tabTo(page, text.action)
     await page.keyboard.press('Enter')

@@ -29,6 +29,7 @@ export const meta: MetaFunction = ({ location, params }) => {
 
 const errorText: Partial<Record<ErrorCode, MessageKey>> = {
   unreadable: 'errUnreadable', 'too-large': 'errTooLarge', 'no-space': 'errNoSpace', unsupported: 'errUnsupported', animated: 'errAnimated', encrypted: 'errEncrypted', pages: 'errPages', 'no-audio': 'errNoAudio', 'target-too-small': 'errTarget', download: 'errDownload',
+  'password-missing': 'errPasswordMissing', 'password-wrong': 'errPasswordWrong', 'no-images': 'errNoImages', 'no-text': 'errNoText', letters: 'errLetters', redaction: 'errRedaction', 'one-file': 'errOneFile', 'no-qr-text': 'errNoQrText',
 }
 const CONFIRM_OVER = 10_000_000 // bytes
 // key tied to the file, not the position: when moved, focus stays on its button
@@ -36,7 +37,7 @@ const ids = new WeakMap<File, number>()
 let lastId = 0
 const idOf = (file: File) => ids.get(file) ?? (ids.set(file, ++lastId), lastId)
 
-type ResultFile = { name: string; size: number; url: string; note?: Note }
+type ResultFile = { name: string; size: number; url: string; note?: Note; text?: string }
 type Pair = { before: string; after: string; name: string }
 type State =
   | { step: 'ready'; error?: { code: ErrorCode; file?: string } }
@@ -64,6 +65,18 @@ export default function ToolRoute() {
   )
 }
 
+// tested with the OCR tool: the only one with a text result
+function TextResult({ text, name, lang }: { text: string; name: string; lang: Lang }) {
+  const [copied, setCopied] = useState(false)
+  return (
+    <div className="grid min-w-0 gap-2">
+      <pre tabIndex={0} aria-label={name} className="max-h-64 overflow-auto rounded-xl border border-(--hair) p-3 text-sm whitespace-pre-wrap wrap-anywhere">{text}</pre>
+      <button type="button" className="btn justify-self-start" onClick={() => navigator.clipboard.writeText(text).then(() => setCopied(true), console.error)}>{t(lang, 'copy')}</button>
+      <p role="status" className="sr-only">{copied ? t(lang, 'copied') : ''}</p>
+    </div>
+  )
+}
+
 function Workspace({ tool, lang }: { tool: ToolMeta; lang: Lang }) {
   const ui = getToolUI(tool.id)
   const text = tool.text[lang]
@@ -78,6 +91,7 @@ function Workspace({ tool, lang }: { tool: ToolMeta; lang: Lang }) {
   const lastStep = useRef<State['step']>('ready')
   const panel = useRef<HTMLDivElement>(null)
   const list = useRef<HTMLUListElement>(null)
+  const more = useRef<HTMLInputElement>(null)
   const [moved, setMoved] = useState('')
   const [rejected, setRejected] = useState<string[]>([])
 
@@ -104,11 +118,11 @@ function Workspace({ tool, lang }: { tool: ToolMeta; lang: Lang }) {
   }
 
   // the pressed button disappears: focus moves to the file list, or back to the chooser
-  const choose = (all: File[]) => {
+  const choose = (all: File[], keep: File[] = []) => {
     const good = all.filter((f) => accepts(tool, f)) // with drag and drop the browser doesn't check the type
     flushSync(() => {
       setRejected(all.filter((f) => !good.includes(f)).map((f) => f.name))
-      if (good.length) pick(good)
+      if (good.length) pick([...keep, ...good])
     })
     list.current?.focus()
   }
@@ -145,7 +159,7 @@ function Workspace({ tool, lang }: { tool: ToolMeta; lang: Lang }) {
       const out = results.flatMap((r, i) => ('error' in r ? [] : [{ ...r, source: files[i] }]))
       const failed = results.filter((r) => 'error' in r)
       const names = uniqueNames(out.map((f) => f.name))
-      const links = out.map((f, i) => ({ name: names[i], size: f.blob.size, url: URL.createObjectURL(f.blob), note: f.note }))
+      const links = await Promise.all(out.map(async (f, i) => ({ name: names[i], size: f.blob.size, url: URL.createObjectURL(f.blob), note: f.note, text: f.blob.type.startsWith('text/plain') ? await f.blob.text() : undefined })))
       // if there isn't enough memory for the ZIP, the single files can still be downloaded
       const zip = out.length > 1
         ? await zipFiles(out).then((blob) => URL.createObjectURL(blob), (error) => void console.error(error))
@@ -197,7 +211,15 @@ function Workspace({ tool, lang }: { tool: ToolMeta; lang: Lang }) {
                   ))}
                 </ul>
                 {ui.reorder && <p role="status" className="sr-only">{moved}</p>}
-                {state.step !== 'busy' && <button type="button" className="btn mt-3" onClick={remove}>{t(lang, state.step === 'done' ? 'other' : 'remove')}</button>}
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {ui.reorder && state.step === 'ready' && (
+                    <>
+                      <button type="button" className="btn" onClick={() => more.current?.click()}>{t(lang, 'addFiles')}</button>
+                      <input ref={more} type="file" hidden multiple accept={tool.accept.join(',')} onChange={(e) => { if (e.target.files?.length) choose([...e.target.files], files); e.target.value = '' }} />
+                    </>
+                  )}
+                  {state.step !== 'busy' && <button type="button" className="btn" onClick={remove}>{t(lang, state.step === 'done' ? 'other' : 'remove')}</button>}
+                </div>
               </div>
               {state.step === 'done' ? (
                 <div className="enter grid content-start gap-3">
@@ -222,6 +244,7 @@ function Workspace({ tool, lang }: { tool: ToolMeta; lang: Lang }) {
                           <Download size={18} aria-hidden className="flex-none" /><span className="truncate">{t(lang, 'download')} {l.name}</span>
                         </a>
                       </div>
+                      {l.text !== undefined && <TextResult text={l.text} name={l.name} lang={lang} />}
                       {l.note && <p className="text-sm">{t(lang, l.note)}</p>}
                     </div>
                   ))}

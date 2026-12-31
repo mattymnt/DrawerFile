@@ -14,11 +14,13 @@ const content = {
   it: {
     description: 'Il codice di DrawerFile è open source, con licenza MIT. Usa questi componenti di altri autori.',
     heif: 'libheif, che legge le foto HEIC, ha licenza LGPL-3.0: resta in un file separato, così si può sostituire. Il suo codice è su github.com/strukturag/libheif.',
+    lame: 'L’MP3 è scritto da LAME (LGPL), anch’esso in un file separato: il suo codice è su lame.sourceforge.io. Il FLAC è scritto da libFLAC.',
     component: 'Componente', version: 'Versione', license: 'Licenza', all: 'Leggi i testi completi delle licenze',
   },
   en: {
     description: 'DrawerFile’s code is open source under the MIT license. It uses these components by other authors.',
     heif: 'libheif, which reads HEIC photos, is licensed under LGPL-3.0: it is kept in a separate file so it can be replaced. Its code is at github.com/strukturag/libheif.',
+    lame: 'MP3 files are written by LAME (LGPL), also kept in a separate file: its code is at lame.sourceforge.io. FLAC files are written by libFLAC.',
     component: 'Component', version: 'Version', license: 'License', all: 'Read the full license texts',
   },
 }
@@ -52,6 +54,7 @@ export default function Licenses() {
         </tbody>
       </table>
       <p className="mt-6 max-w-prose">{text.heif}</p>
+      <p className="mt-4 max-w-prose">{text.lame}</p>
       <p className="mt-6"><a className="btn" href="/licenses.txt">{text.all}</a></p>
     </Page>
   )

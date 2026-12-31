@@ -1,20 +1,36 @@
 // Funzioni comuni per video (e più avanti audio) con Mediabunny. Nelle pagine va importato solo con import().
 import {
-  ALL_FORMATS, BlobSource, Conversion, getFirstEncodableVideoCodec, Input, MkvOutputFormat, MovOutputFormat, Mp4OutputFormat, Output, StreamTarget, WebMOutputFormat,
+  ALL_FORMATS, BlobSource, canEncodeAudio, Conversion, FlacOutputFormat, getFirstEncodableVideoCodec, Input, MkvOutputFormat, MovOutputFormat, Mp3OutputFormat, Mp4OutputFormat,
+  OggOutputFormat, Output, StreamTarget, WavOutputFormat, WebMOutputFormat,
   type ConversionAudioOptions, type ConversionVideoOptions,
 } from 'mediabunny'
 import { renameTo } from './download'
 import { createTempFile, ensureSpace } from './storage'
 import { ToolError, type OnProgress, type OutputFile } from './types'
 
-const outputs = {
+const videoOutputs = {
   mp4: [Mp4OutputFormat, 'video/mp4'],
   webm: [WebMOutputFormat, 'video/webm'],
   mov: [MovOutputFormat, 'video/quicktime'],
   mkv: [MkvOutputFormat, 'video/x-matroska'],
 } as const
-export type MediaFormat = keyof typeof outputs
-export const mediaFormats = Object.keys(outputs) as MediaFormat[]
+const audioOutputs = {
+  mp3: [Mp3OutputFormat, 'audio/mpeg'],
+  wav: [WavOutputFormat, 'audio/wav'],
+  flac: [FlacOutputFormat, 'audio/flac'],
+  ogg: [OggOutputFormat, 'audio/ogg'],
+  m4a: [Mp4OutputFormat, 'audio/mp4'],
+} as const
+const outputs = { ...videoOutputs, ...audioOutputs }
+export type MediaFormat = keyof typeof videoOutputs
+export type AudioFormat = keyof typeof audioOutputs
+export const mediaFormats = Object.keys(videoOutputs) as MediaFormat[]
+
+// i codificatori che il browser non ha, caricati solo quando servono: LAME (LGPL) e libFLAC restano in file separati
+async function addEncoder(format: string) {
+  if (format === 'mp3' && !(await canEncodeAudio('mp3'))) (await import('@mediabunny/mp3-encoder')).registerMp3Encoder()
+  if (format === 'flac' && !(await canEncodeAudio('flac'))) (await import('@mediabunny/flac-encoder')).registerFlacEncoder()
+}
 
 const open = (file: File) => new Input({ source: new BlobSource(file), formats: ALL_FORMATS })
 
@@ -30,6 +46,7 @@ export async function inspectMedia(file: File) {
       height: video ? await video.getDisplayHeight() : undefined,
       hasVideo: !!video,
       hasAudio: !!audio,
+      audioCodec: audio ? await audio.getCodec() : null,
       decodable: (!video || (await video.canDecode())) && (!audio || (await audio.canDecode())),
     }
   } finally {
@@ -45,19 +62,22 @@ export async function writableFormats(): Promise<MediaFormat[]> {
 
 export async function convertMedia(
   file: File,
-  o: { format: MediaFormat; video?: ConversionVideoOptions; audio?: ConversionAudioOptions; trim?: { start?: number; end?: number } },
+  o: { format: MediaFormat | AudioFormat; video?: ConversionVideoOptions; audio?: ConversionAudioOptions; trim?: { start?: number; end?: number } },
   onProgress: OnProgress,
 ): Promise<OutputFile> {
   onProgress({ stage: 'reading', ratio: null })
   const input = open(file)
   try {
     if (!(await input.canRead())) throw new ToolError('unsupported', file.name)
-    if (!(await input.getPrimaryVideoTrack())) throw new ToolError('unreadable', file.name)
+    const toAudio = o.format in audioOutputs
+    if (toAudio && !(await input.getPrimaryAudioTrack())) throw new ToolError('no-audio', file.name)
+    if (!toAudio && !(await input.getPrimaryVideoTrack())) throw new ToolError('unreadable', file.name)
+    await addEncoder(o.format)
     await ensureSpace(file.size)
     const [Format, mime] = outputs[o.format]
     const temp = await createTempFile(o.format)
     const output = new Output({ format: new Format(), target: new StreamTarget(temp.writable, { chunked: true }) })
-    const conversion = await Conversion.init({ input, output, video: o.video, audio: o.audio, trim: o.trim, showWarnings: false })
+    const conversion = await Conversion.init({ input, output, video: toAudio ? { discard: true } : o.video, audio: o.audio, trim: o.trim, showWarnings: false })
     // una traccia principale persa per colpa del codec: meglio fermarsi prima di iniziare
     const main = [await input.getPrimaryVideoTrack(), await input.getPrimaryAudioTrack()]
     if (!conversion.isValid || conversion.discardedTracks.some((d) => d.reason !== 'discarded_by_user' && main.some((t) => t?.id === d.track.id))) {

@@ -1,0 +1,5 @@
+LAME MP3 Encoder, compiled to WebAssembly inside @mediabunny/mp3-encoder.
+Copyright (c) 1999-2017 The LAME project.
+Licensed under the GNU Library General Public License, version 2 or later.
+Source code: https://lame.sourceforge.io/
+License text: https://www.gnu.org/licenses/old-licenses/lgpl-2.0.txt

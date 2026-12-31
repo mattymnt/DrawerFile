@@ -13,7 +13,8 @@ const text = {
 }
 const round = (v: number) => Math.round(v * 10) / 10
 
-export default function ToolOptions({ files, value, onChange, lang }: { files: File[]; value: Options; onChange(v: Options): void; lang: Lang }) {
+/** `max`: con la fine non ancora scelta, il pezzo dura al più questi secondi. */
+export default function ToolOptions({ files, value, onChange, lang, max = Infinity }: { files: File[]; value: Options; onChange(v: Options): void; lang: Lang; max?: number }) {
   const t = text[lang]
   const info = useMediaInfo(files[0])
   const video = useRef<HTMLVideoElement>(null)
@@ -24,11 +25,13 @@ export default function ToolOptions({ files, value, onChange, lang }: { files: F
     return () => URL.revokeObjectURL(url)
   }, [files])
   const duration = info?.duration ?? 0
-  const end = value.end ?? duration
+  const end = value.end ?? Math.min(duration, value.start + max)
 
   const set = (side: 'start' | 'end', v: number) => {
-    const next = clampTrim({ start: value.start, end }, side, v, duration)
-    onChange(next)
+    // spostando l'inizio, una fine non scelta lo segue
+    const follow = side === 'start' && value.end === null && max < Infinity
+    const next = clampTrim({ start: value.start, end: follow ? duration : end }, side, v, duration)
+    onChange(follow ? { start: next.start, end: null } : next)
     if (video.current) video.current.currentTime = next[side]
   }
   const field = (side: 'start' | 'end') => {

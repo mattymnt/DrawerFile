@@ -25,7 +25,7 @@ export const meta: MetaFunction = ({ location, params }) => {
 }
 
 const errorText: Partial<Record<ErrorCode, MessageKey>> = {
-  unreadable: 'errUnreadable', 'too-large': 'errTooLarge', 'no-space': 'errNoSpace', unsupported: 'errUnsupported', animated: 'errAnimated', encrypted: 'errEncrypted', pages: 'errPages', 'target-too-small': 'errTarget',
+  unreadable: 'errUnreadable', 'too-large': 'errTooLarge', 'no-space': 'errNoSpace', unsupported: 'errUnsupported', animated: 'errAnimated', encrypted: 'errEncrypted', pages: 'errPages', 'no-audio': 'errNoAudio', 'target-too-small': 'errTarget',
 }
 // chiave legata al file e non al posto: spostandolo, il focus resta sul suo pulsante
 const ids = new WeakMap<File, number>()

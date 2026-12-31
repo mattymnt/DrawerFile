@@ -6,8 +6,7 @@ import type { ToolMeta } from '../../app/core/types'
 const tools: ToolMeta[] = await Promise.all(
   readdirSync('app/tools').map(async (id) => (await import(`../../app/tools/${id}/meta.ts`)).default),
 )
-// shortcut: manca il campione audio; aggiungerlo con i tool audio
-const samples: Partial<Record<ToolMeta['category'], string>> = { image: 'tests/fixtures/trasparente.png', pdf: 'tests/fixtures/trasparente.png', video: 'tests/fixtures/video.mp4' }
+const samples: Partial<Record<ToolMeta['category'], string>> = { image: 'tests/fixtures/trasparente.png', pdf: 'tests/fixtures/trasparente.png', video: 'tests/fixtures/video.mp4', audio: 'tests/fixtures/tono.wav' }
 
 /** Richieste vietate e violazioni CSP di pagina, worker e service worker. */
 async function watch(context: BrowserContext, page: Page, baseURL: string) {
@@ -35,7 +34,7 @@ async function run(page: Page, slug: string, action: string, file: string, forma
 for (const { id, category, accept, text } of tools) {
   test(`${id}: nessun invio e nessuna violazione`, async ({ context, page, baseURL }) => {
     const problems = await watch(context, page, baseURL!)
-    await run(page, text.it.slug, text.it.action, accept.includes('.pdf') ? 'tests/fixtures/pagina.pdf' : category === 'video' || accept.includes('.png') ? samples[category]! : 'tests/fixtures/rosso.heic')
+    await run(page, text.it.slug, text.it.action, accept.includes('.pdf') ? 'tests/fixtures/pagina.pdf' : accept.includes('.mp4') ? samples.video! : category === 'audio' || accept.includes('.png') ? samples[category]! : 'tests/fixtures/rosso.heic')
     expect(problems).toEqual([])
   })
 }
@@ -46,6 +45,12 @@ for (const format of ['WebP', 'AVIF']) {
     expect(problems).toEqual([])
   })
 }
+
+test('WAV in FLAC: il codificatore rispetta la CSP', async ({ context, page, baseURL }) => {
+  const problems = await watch(context, page, baseURL!)
+  await run(page, 'converti-audio', 'Converti', 'tests/fixtures/tono.wav', 'FLAC')
+  expect(problems).toEqual([])
+})
 
 test('la CSP blocca davvero altri siti, nella pagina e nel worker', async ({ page, request }) => {
   await page.goto('/it/')

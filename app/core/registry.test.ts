@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { assertUnique, getTool, searchTools, toolPaths, toolsForFiles, tools } from './registry'
+import { assertUnique, getTool, searchTools, sortTools, toolPaths, toolsForFiles, tools } from './registry'
 import type { ToolMeta, ToolText } from './types'
 
 const text = (slug: string, title: string, keywords: string[] = []): ToolText => ({
@@ -44,4 +44,17 @@ test('the real registry is consistent', () => {
   expect(() => assertUnique(tools)).not.toThrow()
   expect(toolPaths()).toHaveLength(tools.length * 2)
   expect(getTool('it', 'non-esiste')).toBeUndefined()
+})
+
+test('most used first in their order, then by title', () => {
+  const list = [{ ...audio }, { ...upscale, top: 2 }, { ...convert, top: 1 }, fake('zoom', ['.png'], false, 'Aaa')]
+  expect(ids(sortTools(list, 'it'))).toEqual(['convert', 'upscale', 'zoom', 'audio'])
+})
+
+test('a drawer shows at most six most used tools, each with its own place', () => {
+  for (const category of ['image', 'video', 'audio', 'pdf']) {
+    const tops = tools.filter((t) => t.category === category && t.top).map((t) => t.top!)
+    expect(tops.length).toBeLessThanOrEqual(6)
+    expect(new Set(tops).size).toBe(tops.length)
+  }
 })

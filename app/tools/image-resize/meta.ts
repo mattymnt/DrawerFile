@@ -5,6 +5,7 @@ const meta: ToolMeta = {
   category: 'image',
   accept: ['.heic', '.heif', '.jpg', '.jpeg', '.png', '.webp', '.avif'],
   multiple: true,
+  top: 3,
   text: {
     it: {
       slug: 'ridimensiona-immagine',

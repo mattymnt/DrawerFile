@@ -5,6 +5,7 @@ const meta: ToolMeta = {
   category: 'image',
   accept: ['.heic', '.heif', '.jpg', '.jpeg', '.png', '.webp', '.avif'],
   multiple: false,
+  top: 5,
   text: {
     it: {
       slug: 'ritaglia-immagine',

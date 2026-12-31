@@ -5,6 +5,7 @@ const meta: ToolMeta = {
   category: 'pdf',
   accept: ['.pdf'],
   multiple: true,
+  top: 3,
   text: {
     it: {
       slug: 'comprimi-pdf',

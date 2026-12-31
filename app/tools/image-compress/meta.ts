@@ -5,6 +5,7 @@ const meta: ToolMeta = {
   category: 'image',
   accept: ['.jpg', '.jpeg', '.png', '.webp', '.avif'],
   multiple: true,
+  top: 2,
   text: {
     it: {
       slug: 'comprimi-immagine',

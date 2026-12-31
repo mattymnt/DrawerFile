@@ -5,6 +5,7 @@ const meta: ToolMeta = {
   category: 'image',
   accept: ['.heic', '.heif', '.jpg', '.jpeg', '.png', '.webp', '.avif', '.gif', '.bmp'],
   multiple: true,
+  top: 1,
   text: {
     it: {
       slug: 'converti-immagine',

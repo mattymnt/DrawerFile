@@ -84,3 +84,38 @@ test('if the tools are already visible, the page does not scroll', async ({ page
   await page.waitForTimeout(600) // the time of a smooth scroll, if one started
   expect(await page.evaluate(() => scrollY)).toBe(0)
 })
+
+test('a full drawer shows six tools and opens the rest', async ({ page, request }) => {
+  await open(page)
+  const pdf = page.locator('section', { has: page.getByRole('heading', { name: 'PDF', exact: true }) })
+  const cards = pdf.getByRole('link')
+  await expect(cards).toHaveCount(6)
+  await expect(cards.first()).toContainText('Unisci e dividi PDF')
+  const more = pdf.getByRole('button', { name: 'Mostra tutti: 7' })
+  await expect(more).toHaveAttribute('aria-expanded', 'false')
+  await more.press('Enter')
+  await expect(cards).toHaveCount(7)
+  await expect(pdf.getByRole('button', { name: 'Mostra di meno' })).toHaveAttribute('aria-expanded', 'true')
+  await expect(cards.nth(6)).toBeFocused()
+
+  // the hidden links are in the page for search engines
+  expect(await (await request.get('/it/')).text()).toContain('href="/it/password-pdf')
+})
+
+test('a search, a category or a file show every matching tool', async ({ page }) => {
+  await open(page)
+  const password = page.getByRole('link', { name: /^Password PDF/ })
+  const buttons = page.getByRole('button', { name: /^Mostra / })
+  await expect(password).toBeHidden()
+  await page.getByRole('button', { name: 'PDF', exact: true }).click()
+  await expect(password).toBeVisible()
+  await expect(buttons).toHaveCount(0)
+  await page.getByRole('button', { name: 'Tutti', exact: true }).click()
+  await page.getByRole('searchbox').fill('pdf')
+  await expect(password).toBeVisible()
+  await expect(buttons).toHaveCount(0)
+  await page.getByRole('searchbox').fill('')
+  await page.locator('input[type=file]').setInputFiles('tests/fixtures/pagina.pdf')
+  await expect(password).toBeVisible()
+  await expect(buttons).toHaveCount(0)
+})

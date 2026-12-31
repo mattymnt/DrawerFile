@@ -5,6 +5,7 @@ const meta: ToolMeta = {
   category: 'pdf',
   accept: ['.pdf'],
   multiple: false,
+  top: 4,
   text: {
     it: {
       slug: 'pdf-in-jpg',

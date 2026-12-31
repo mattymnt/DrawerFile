@@ -14,6 +14,10 @@ export function assertUnique(list: ToolMeta[]): void {
   }
 }
 
+/** Most used first (`top`), then by title. */
+export const sortTools = (list: ToolMeta[], lang: Lang): ToolMeta[] =>
+  [...list].sort((a, b) => (a.top ?? Infinity) - (b.top ?? Infinity) || a.text[lang].title.localeCompare(b.text[lang].title, lang) || 0)
+
 export const getTool = (lang: Lang, slug: string): ToolMeta | undefined =>
   tools.find((tool) => tool.text[lang].slug === slug)
 

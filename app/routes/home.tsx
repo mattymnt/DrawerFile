@@ -7,7 +7,7 @@ import { Page } from '../components/Layout'
 import { Preview } from '../components/Preview'
 import { pageUrl } from '../core/site'
 import { langFromPath, langs, t } from '../core/i18n'
-import { searchTools, tools, toolsForFiles } from '../core/registry'
+import { searchTools, sortTools, tools, toolsForFiles } from '../core/registry'
 import { getPendingFiles, setPendingFiles } from '../core/session'
 import type { Category } from '../core/types'
 
@@ -22,6 +22,7 @@ export const meta: MetaFunction = ({ location }) => {
 
 const icons = { image: Image, video: Video, audio: AudioLines, pdf: FileText }
 const categories = Object.keys(icons) as Category[]
+const SHOWN = 6 // tools per drawer before "Show all"
 
 export default function Home() {
   const lang = langFromPath(useLocation().pathname)
@@ -30,6 +31,7 @@ export default function Home() {
   const [files, setFiles] = useState<File[]>(getPendingFiles)
 
   const results = useRef<HTMLDivElement>(null)
+  const [opened, setOpened] = useState<Category[]>([])
 
   const load = (next: File[]) => { setPendingFiles(next); flushSync(() => setFiles(next)) }
   const drop = (next: File[]) => {
@@ -45,6 +47,13 @@ export default function Home() {
 
   const matching = searchTools(lang, query, files.length ? toolsForFiles(files, tools) : tools)
     .filter((tool) => !category || tool.category === category)
+  // whoever is looking for something sees every match
+  const filtering = !!(query || category || files.length)
+  const toggle = (c: Category, button: HTMLElement) => {
+    const open = !opened.includes(c)
+    flushSync(() => setOpened(open ? [...opened, c] : opened.filter((other) => other !== c)))
+    if (open) button.parentElement!.querySelectorAll<HTMLElement>('.card')[SHOWN].focus()
+  }
   // only categories with at least one tool
   const available = categories.filter((c) => tools.some((tool) => tool.category === c))
 
@@ -74,14 +83,16 @@ export default function Home() {
       </div>
 
       {available.map((c, i) => {
-        const list = matching.filter((tool) => tool.category === c)
+        const list = sortTools(matching.filter((tool) => tool.category === c), lang)
+        const open = opened.includes(c)
         const Icon = icons[c]
         return list.length > 0 && (
           <section key={c} className="drawer enter mt-3" style={{ ['--c' as string]: `var(--${c})`, animationDelay: `${i * 50}ms` }}>
             <h2 className="mb-4">{t(lang, c)}</h2>
-            <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-              {list.map((tool) => (
-                <li key={tool.id} className="grid">
+            <ul id={`tools-${c}`} className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+              {list.map((tool, n) => (
+                // hidden and not left out: search engines find every link
+                <li key={tool.id} className="grid" hidden={!filtering && !open && n >= SHOWN}>
                   <Link to={`/${lang}/${tool.text[lang].slug}`} className="card">
                     <span className="badge"><Icon aria-hidden /></span>
                     <span>
@@ -92,6 +103,11 @@ export default function Home() {
                 </li>
               ))}
             </ul>
+            {!filtering && list.length > SHOWN && (
+              <button type="button" className="btn mt-3" aria-expanded={open} aria-controls={`tools-${c}`} onClick={(e) => toggle(c, e.currentTarget)}>
+                {open ? t(lang, 'showFewer') : `${t(lang, 'showAll')} ${list.length}`}
+              </button>
+            )}
           </section>
         )
       })}

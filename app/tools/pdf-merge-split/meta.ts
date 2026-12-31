@@ -5,6 +5,7 @@ const meta: ToolMeta = {
   category: 'pdf',
   accept: ['.pdf'],
   multiple: true,
+  top: 2,
   text: {
     it: {
       slug: 'unisci-dividi-pdf',

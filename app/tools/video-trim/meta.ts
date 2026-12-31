@@ -5,6 +5,7 @@ const meta: ToolMeta = {
   category: 'video',
   accept: ['.mp4', '.m4v', '.mov', '.webm', '.mkv'],
   multiple: false,
+  top: 3,
   text: {
     it: {
       slug: 'taglia-video',

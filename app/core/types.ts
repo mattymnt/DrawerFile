@@ -36,5 +36,6 @@ export interface ToolMeta {
   category: Category
   accept: string[] // lowercase extensions with the dot, e.g. '.heic'
   multiple: boolean
+  top?: number // order among the most used of its category, from 1
   text: Record<Lang, ToolText>
 }

@@ -5,6 +5,7 @@ const meta: ToolMeta = {
   category: 'image',
   accept: ['.jpg', '.jpeg', '.png', '.webp', '.avif', '.heic', '.heif'],
   multiple: true,
+  top: 4,
   text: {
     it: {
       slug: 'rimuovi-sfondo',

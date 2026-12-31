@@ -5,6 +5,7 @@ const meta: ToolMeta = {
   category: 'pdf',
   accept: ['.pdf'],
   multiple: false,
+  top: 6,
   text: {
     it: {
       slug: 'ordina-ruota-pagine-pdf',

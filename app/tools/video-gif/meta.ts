@@ -5,6 +5,7 @@ const meta: ToolMeta = {
   category: 'video',
   accept: ['.mp4', '.m4v', '.mov', '.webm', '.mkv'],
   multiple: false,
+  top: 5,
   text: {
     it: {
       slug: 'video-in-gif',

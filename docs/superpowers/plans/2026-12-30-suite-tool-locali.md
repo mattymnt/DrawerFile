@@ -210,8 +210,8 @@ Approvate il 2026-12-30. L'ordine è quello di esecuzione.
 
 ### Task 26: pagina "HEIC in JPG"
 
-- [ ] `app/tools/heic-to-jpg/` che riusa l'elaborazione di Converti immagine; accetta solo HEIC/HEIF, con testi e FAQ propri.
-- [ ] Test: un HEIC diventa un JPG; slug IT ed EN. Commit.
+- [x] `app/tools/heic-to-jpg/` che riusa l'elaborazione di Converti immagine; accetta solo HEIC/HEIF, con testi e FAQ propri.
+- [x] Test: un HEIC diventa un JPG; slug IT ed EN. Commit.
 
 ### Task 27: dire che i metadati spariscono
 

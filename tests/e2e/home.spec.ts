@@ -11,7 +11,7 @@ test('cerca per formato e annuncia i risultati', async ({ page }) => {
   await open(page)
   await page.getByRole('searchbox').fill('heic')
   await expect(card(page)).toBeVisible()
-  await expect(page.getByRole('status')).toContainText('2')
+  await expect(page.getByRole('status')).toContainText('3')
   await page.getByRole('searchbox').fill('zzz')
   await expect(card(page)).toHaveCount(0)
   await page.getByRole('searchbox').fill('')

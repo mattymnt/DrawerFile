@@ -21,12 +21,16 @@ export default function ToolOptions({ value, onChange, lang }: { files: File[]; 
           ))}
         </div>
       </fieldset>
-      {value.format !== 'png' && (
-        <label className="font-semibold">
-          {text[lang].quality} <span className="tabular-nums font-normal">{value.quality}</span>
-          <input type="range" min={10} max={100} value={value.quality} className="block min-h-11 w-full accent-(--ink)" onChange={(e) => onChange({ ...value, quality: Number(e.target.value) })} />
-        </label>
-      )}
+      {value.format !== 'png' && <Quality value={value.quality} onChange={(quality) => onChange({ ...value, quality })} lang={lang} />}
     </>
+  )
+}
+
+export function Quality({ value, onChange, lang }: { value: number; onChange(v: number): void; lang: Lang }) {
+  return (
+    <label className="font-semibold">
+      {text[lang].quality} <span className="tabular-nums font-normal">{value}</span>
+      <input type="range" min={10} max={100} value={value} className="block min-h-11 w-full accent-(--ink)" onChange={(e) => onChange(Number(e.target.value))} />
+    </label>
   )
 }

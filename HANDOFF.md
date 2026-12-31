@@ -2,11 +2,11 @@
 
 **Obiettivo:** prima versione del sito con 12 tool, più quelli della Fase 1b. Design: `docs/superpowers/specs/2026-12-30-suite-tool-locali-design.md`.
 
-**Fatto:** design e piano approvati. Stile scelto: **B Cassettiera** (colori pieni per categoria, Gabarito + Figtree, `app/app.css`). Task 2-8 tranne le parti rinviate: base, registro, worker, stile e tema, pagina comune dei tool, home, tool "Converti immagine". Task 9: "Comprimi immagine" con confronto prima/dopo. Task 10: "Ridimensiona immagine" (percentuale, pixel, formati 1:1, 4:5, 16:9, 9:16). Task 11: CSP con hash in ogni pagina e come header per i worker, pagine Privacy e Licenze, `scripts/postbuild.ts`. Task 12: `app/sw.js` (struttura subito, motori al primo uso), avviso "Aggiorna", manifest e icone. Review di tutto il branch con le correzioni importanti. Ritocchi UI: anteprime (home, strumento, risultato), scorrimento agli strumenti, X per togliere il file, home compatta. Branch `fase-1` (non esiste ancora `main`).
+**Fatto:** design e piano approvati. Stile scelto: **B Cassettiera** (colori pieni per categoria, Gabarito + Figtree, `app/app.css`). Task 2-8 tranne le parti rinviate: base, registro, worker, stile e tema, pagina comune dei tool, home, tool "Converti immagine". Task 9: "Comprimi immagine" con confronto prima/dopo. Task 10: "Ridimensiona immagine" (percentuale, pixel, formati 1:1, 4:5, 16:9, 9:16). Task 11: CSP con hash in ogni pagina e come header per i worker, pagine Privacy e Licenze, `scripts/postbuild.ts`. Task 12: `app/sw.js` (struttura subito, motori al primo uso), avviso "Aggiorna", manifest e icone. Review di tutto il branch con le correzioni importanti. Ritocchi UI: anteprime (home, strumento, risultato), scorrimento agli strumenti, X per togliere il file, home compatta. Task 26: pagina "HEIC in JPG" (riusa elaborazione e cursore qualità di Converti). Branch `fase-1` (non esiste ancora `main`).
 
 **Da fare:**
 1. Task 13, pubblicazione: servono l'ok dell'utente, un repository GitHub e un account Cloudflare. Pages: comando `npm run build`, cartella `build/client` (Node 24 da `.node-version`).
-2. Fase 1b, Task 26-32 (HEIC in JPG, metadati, passo successivo, KB desiderati, ritaglia e ruota, JPG in PDF, PDF in JPG).
+2. Fase 1b, Task 27-32 (metadati, passo successivo, KB desiderati, ritaglia e ruota, JPG in PDF, PDF in JPG).
 3. Fase 2 (video, audio, PDF), dal Task 14.
 
 **Decisioni e perché:**
@@ -29,6 +29,6 @@
 
 **Skill locali** (in `.claude/skills/`, non in git): `emil-design-eng` per le rifiniture, `vercel-react-view-transitions` per il passaggio animato home → tool. Da usare nelle rifiniture dopo il Task 10.
 
-**Aperti:** Colori HEIC provati con un file creato apposta, non con una vera foto iPhone. Privacy: contatto = alias SimpleLogin inserito; nome mostrato "mattymnt". GitHub: account mattymnt; commit già con indirizzo noreply. Header provati solo sul server locale che imita Cloudflare. Link GitHub e sitemap quando esistono repository e dominio. CI mai eseguita. Prove fatte solo su Edge: mancano Firefox, Safari e telefoni. Percorsi molto lunghi su Windows fanno fallire alcune librerie.
+**Aperti:** Trascinando un file, il riquadro non controlla l’estensione (vale per tutti gli strumenti): in "HEIC in JPG" un PNG trascinato viene convertito lo stesso. Colori HEIC provati con un file creato apposta, non con una vera foto iPhone. Privacy: contatto = alias SimpleLogin inserito; nome mostrato "mattymnt". GitHub: account mattymnt; commit già con indirizzo noreply. Header provati solo sul server locale che imita Cloudflare. Link GitHub e sitemap quando esistono repository e dominio. CI mai eseguita. Prove fatte solo su Edge: mancano Firefox, Safari e telefoni. Percorsi molto lunghi su Windows fanno fallire alcune librerie.
 
 **Come verificare:** `npm run typecheck && npm test && npm run build && npm run test:e2e` (in locale su Edge). Le due build vanno in fila: `npm run build` cancella `build/harness`. Registro dei lavori: `.superpowers/sdd/2026-12-30-suite-tool-locali/progress.md`.

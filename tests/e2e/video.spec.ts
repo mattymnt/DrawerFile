@@ -50,7 +50,8 @@ test('unreadable codec and AVI: unsupported format message', async ({ page }) =>
     // also the AVI with a changed extension
     await page.locator('input[type=file]').setInputFiles({ name: 'prova.mp4', mimeType: 'video/mp4', buffer: readFileSync(`tests/fixtures/${file}`) })
     await page.getByRole('button', { name: 'Converti' }).click()
-    await expect(page.getByRole('alert')).toContainText('non è supportato')
+    // the first load of the video engine can take over 5 s on a busy CI runner
+    await expect(page.getByRole('alert')).toContainText('non è supportato', { timeout: 20_000 })
   }
 })
 

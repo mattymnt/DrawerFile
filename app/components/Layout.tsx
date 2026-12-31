@@ -22,6 +22,7 @@ export function Page({ lang, otherPath, children }: { lang: Lang; otherPath: str
       <footer className="wrap flex flex-wrap gap-x-6 border-t border-(--hair) py-4">
         <Link to={privacyPath(lang)} className="flex min-h-11 items-center underline">{t(lang, 'privacy')}</Link>
         <Link to={licensesPath(lang)} className="flex min-h-11 items-center underline">{t(lang, 'licenses')}</Link>
+        <a href="https://github.com/mattymnt/DrawerFile" className="flex min-h-11 items-center underline">GitHub</a>
       </footer>
     </>
   )

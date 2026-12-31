@@ -85,7 +85,7 @@ for (const path of ['/it/privacy/', '/en/privacy/', '/it/licenze/', '/en/license
 
 test('license texts include the compiled codecs', async ({ request }) => {
   const text = await (await request.get('/licenses.txt')).text()
-  for (const owner of ['Copyright (c) 2010, Google Inc.', 'Joshua Holmer', 'Joe Drago', 'Alliance for Open Media']) expect(text).toContain(owner)
+  for (const owner of ['Copyright (c) 2010, Google Inc.', 'Joshua Holmer', 'Joe Drago', 'Alliance for Open Media', 'PDFium Authors']) expect(text).toContain(owner)
 })
 
 test('a wrong address answers 404 with the right page', async ({ page }) => {

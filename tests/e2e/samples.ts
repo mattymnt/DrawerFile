@@ -14,4 +14,6 @@ export function sampleFor({ id, accept }: ToolMeta): string {
 }
 
 /** By tool id: steps before pressing the action button, for tools that need one more. */
-export const setup: Record<string, (page: Page) => Promise<void>> = {}
+export const setup: Record<string, (page: Page) => Promise<void>> = {
+  'pdf-password': (page) => page.getByLabel('Password', { exact: true }).fill('prova'),
+}

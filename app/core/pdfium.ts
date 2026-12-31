@@ -1,0 +1,151 @@
+import { init, type WrappedPdfiumModule } from '@embedpdf/pdfium'
+import wasmUrl from '@embedpdf/pdfium/pdfium.wasm?url'
+import { ToolError } from './types'
+
+export type Rect = { x: number; y: number; w: number; h: number }
+type Box = { l: number; b: number; r: number; t: number }
+
+let loading: Promise<WrappedPdfiumModule> | undefined
+
+/** Tests pass the bytes; the site uses the published address. */
+export function loadEngine(wasm?: ArrayBuffer): Promise<WrappedPdfiumModule> {
+  return (loading ??= (async () => {
+    const wasmBinary = wasm ?? (await (await fetch(wasmUrl)).arrayBuffer())
+    const engine = await init({ wasmBinary })
+    engine.PDFiumExt_Init()
+    return engine
+  })().catch((error) => {
+    loading = undefined // the next try downloads again
+    console.error(error)
+    throw new ToolError('download')
+  }))
+}
+
+/** Memory for one block of calls, always freed. */
+export function scratch<T>(engine: WrappedPdfiumModule, work: (m: { bytes(b: Uint8Array): number; utf16(s: string): number; alloc(n: number): number }) => T): T {
+  const { wasmExports } = engine.pdfium
+  const used: number[] = []
+  // HEAPU8 is read again after every malloc: growing the memory replaces it
+  const take = (size: number) => {
+    const at = wasmExports.malloc(size || 1)
+    if (!at) throw new ToolError('too-large')
+    used.push(at)
+    return at
+  }
+  try {
+    return work({
+      bytes(b) {
+        const at = take(b.length)
+        engine.pdfium.HEAPU8.set(b, at)
+        return at
+      },
+      utf16(s) {
+        const at = take((s.length + 1) * 2)
+        engine.pdfium.stringToUTF16(s, at, (s.length + 1) * 2)
+        return at
+      },
+      alloc(n) {
+        const at = take(n)
+        engine.pdfium.HEAPU8.fill(0, at, at + n)
+        return at
+      },
+    })
+  } finally {
+    used.forEach((at) => wasmExports.free(at))
+  }
+}
+
+const PASSWORD_ERROR = 4 // FPDF_ERR_PASSWORD
+// page to device uses whole numbers: coordinates are computed in hundredths of a point
+const FINE = 100
+
+export class PdfFile {
+  private constructor(readonly engine: WrappedPdfiumModule, readonly handle: number, private data: number) {}
+
+  static async open(bytes: Uint8Array, password = ''): Promise<PdfFile> {
+    const engine = await loadEngine()
+    const data = engine.pdfium.wasmExports.malloc(bytes.length || 1) // the document reads it until it is closed
+    if (!data) throw new ToolError('too-large')
+    engine.pdfium.HEAPU8.set(bytes, data)
+    const handle = engine.FPDF_LoadMemDocument(data, bytes.length, password)
+    if (handle) return new PdfFile(engine, handle, data)
+    const code = engine.FPDF_GetLastError()
+    engine.pdfium.wasmExports.free(data)
+    throw new ToolError(code !== PASSWORD_ERROR ? 'unreadable' : password ? 'password-wrong' : 'encrypted')
+  }
+
+  get pageCount(): number {
+    return this.engine.FPDF_GetPageCount(this.handle)
+  }
+
+  /** Opens and always closes the page. */
+  page<T>(index: number, work: (page: number) => T): T {
+    const page = this.engine.FPDF_LoadPage(this.handle, index)
+    if (!page) throw new ToolError('unreadable')
+    try {
+      return work(page)
+    } finally {
+      this.engine.FPDF_ClosePage(page)
+    }
+  }
+
+  /** Points, as displayed: rotation included. */
+  pageSize(index: number): { width: number; height: number } {
+    return scratch(this.engine, (m) => {
+      const size = m.alloc(8)
+      if (!this.engine.FPDF_GetPageSizeByIndexF(this.handle, index, size)) throw new ToolError('unreadable')
+      const [width, height] = this.engine.pdfium.HEAPF32.subarray(size >> 2, (size >> 2) + 2)
+      return { width, height }
+    })
+  }
+
+  toDisplay(index: number, pdf: Box): Rect {
+    const { width, height } = this.pageSize(index)
+    return this.page(index, (page) => scratch(this.engine, (m) => {
+      const out = m.alloc(8)
+      const corner = (x: number, y: number) => {
+        this.engine.FPDF_PageToDevice(page, 0, 0, Math.round(width * FINE), Math.round(height * FINE), 0, x, y, out, out + 4)
+        return [this.engine.pdfium.HEAP32[out >> 2] / FINE, this.engine.pdfium.HEAP32[(out >> 2) + 1] / FINE]
+      }
+      const [x1, y1] = corner(pdf.l, pdf.b)
+      const [x2, y2] = corner(pdf.r, pdf.t)
+      return { x: Math.min(x1, x2), y: Math.min(y1, y2), w: Math.abs(x2 - x1), h: Math.abs(y2 - y1) }
+    }))
+  }
+
+  toPdf(index: number, rect: Rect): Box {
+    const { width, height } = this.pageSize(index)
+    return this.page(index, (page) => scratch(this.engine, (m) => {
+      const out = m.alloc(16)
+      const corner = (x: number, y: number) => {
+        this.engine.FPDF_DeviceToPage(page, 0, 0, Math.round(width * FINE), Math.round(height * FINE), 0, Math.round(x * FINE), Math.round(y * FINE), out, out + 8)
+        return [this.engine.pdfium.HEAPF64[out >> 3], this.engine.pdfium.HEAPF64[(out >> 3) + 1]]
+      }
+      const [x1, y1] = corner(rect.x, rect.y)
+      const [x2, y2] = corner(rect.x + rect.w, rect.y + rect.h)
+      return { l: Math.min(x1, x2), b: Math.min(y1, y2), r: Math.max(x1, x2), t: Math.max(y1, y2) }
+    }))
+  }
+
+  /** Complete rewrite, never incremental. */
+  save(): Uint8Array<ArrayBuffer> {
+    const { engine } = this
+    const writer = engine.PDFiumExt_OpenFileWriter()
+    try {
+      if (!engine.PDFiumExt_SaveAsCopy(this.handle, writer)) throw new ToolError('unknown')
+      const size = engine.PDFiumExt_GetFileWriterSize(writer)
+      return scratch(engine, (m) => {
+        const to = m.alloc(size)
+        engine.PDFiumExt_GetFileWriterData(writer, to, size)
+        return engine.pdfium.HEAPU8.slice(to, to + size) as Uint8Array<ArrayBuffer>
+      })
+    } finally {
+      engine.PDFiumExt_CloseFileWriter(writer)
+    }
+  }
+
+  close(): void {
+    this.engine.FPDF_CloseDocument(this.handle)
+    this.engine.pdfium.wasmExports.free(this.data)
+  }
+}

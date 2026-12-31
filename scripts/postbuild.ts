@@ -93,6 +93,8 @@ function licenseTexts(deps: Dependency[]): string {
     const codec = join(path, 'codec/LICENSE.codec.md')
     return [
       [`${name} ${version} (${license})`, readFileSync(join(path, file), 'utf8')],
+      // bundled third-party code keeps its license apart (LICENSE.pdfium)
+      ...readdirSync(path).filter((f) => f !== file && /^license\./i.test(f)).map((f) => [`${name}: ${f}`, readFileSync(join(path, f), 'utf8')]),
       ...(existsSync(codec) ? [[`${name}: codec`, readFileSync(codec, 'utf8')]] : []),
     ]
   })

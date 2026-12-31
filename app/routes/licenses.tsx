@@ -8,6 +8,7 @@ declare const __DEPENDENCIES__: { name: string; version: string; license: string
 const components = [
   ...__DEPENDENCIES__,
   { name: 'U²-Netp (model)', version: '', license: 'Apache-2.0' },
+  { name: 'Real-ESRGAN (model)', version: '', license: 'BSD-3-Clause' },
   { name: 'Figtree (font)', version: '', license: 'OFL-1.1' },
   { name: 'Gabarito (font)', version: '', license: 'OFL-1.1' },
 ]

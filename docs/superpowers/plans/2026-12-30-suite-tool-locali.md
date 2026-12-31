@@ -319,8 +319,8 @@ export function writableFormats(): Promise<string[]>
 
 ### Task 24: upscaling immagine
 
-- [ ] `app/tools/image-upscale/`. 2x (4x ridotto) e 4x, a riquadri di 256 px con 12 px di margine per lato. **Produces** `tiles(width, height, size, overlap)`.
-- [ ] Test: i riquadri coprono ogni pixel; uscita esattamente 2x o 4x; nessuna giuntura visibile su un gradiente (differenza massima 3 su 255); trasparenza conservata; uscita oltre 100 megapixel dà `too-large` prima di iniziare. Commit.
+- [x] `app/tools/image-upscale/`. 2x (4x ridotto) e 4x, a riquadri di 256 px con 12 px di margine per lato. **Produces** `tiles(width, height, size, overlap)`.
+- [x] Test: i riquadri coprono ogni pixel; uscita esattamente 2x o 4x; nessuna giuntura visibile su un gradiente (differenza massima 3 su 255); trasparenza conservata; uscita oltre 100 megapixel dà `too-large` prima di iniziare. Commit.
 
 ### Task 25: controllo finale
 

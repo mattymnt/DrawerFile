@@ -1,8 +1,10 @@
-import { AudioLines, FileText, Image, Search, Video } from 'lucide-react'
-import { useState } from 'react'
+import { AudioLines, FileText, Image, Search, Video, X } from 'lucide-react'
+import { useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { Link, useLocation, type MetaFunction } from 'react-router'
 import { DropZone } from '../components/DropZone'
 import { Page } from '../components/Layout'
+import { Preview } from '../components/Preview'
 import { langFromPath, langs, t } from '../core/i18n'
 import { searchTools, tools, toolsForFiles } from '../core/registry'
 import { getPendingFiles, setPendingFiles } from '../core/session'
@@ -26,8 +28,16 @@ export default function Home() {
   const [category, setCategory] = useState<Category | ''>('')
   const [files, setFiles] = useState<File[]>(getPendingFiles)
 
-  const drop = (next: File[]) => { setPendingFiles(next); setFiles(next) }
-  const reset = () => { setQuery(''); setCategory(''); drop([]) }
+  const results = useRef<HTMLDivElement>(null)
+
+  const load = (next: File[]) => { setPendingFiles(next); flushSync(() => setFiles(next)) }
+  const drop = (next: File[]) => {
+    load(next)
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches
+    results.current?.scrollIntoView({ behavior: still ? 'auto' : 'smooth' })
+  }
+  // la X sparisce insieme al file: il focus passa agli strumenti
+  const clear = () => { load([]); results.current?.focus({ preventScroll: true }) }
 
   const matching = searchTools(lang, query, files.length ? toolsForFiles(files, tools) : tools)
     .filter((tool) => !category || tool.category === category)
@@ -36,13 +46,13 @@ export default function Home() {
 
   return (
     <Page lang={lang} otherPath={`/${lang === 'it' ? 'en' : 'it'}/`}>
-      <h1 className="mt-6 mb-6">{t(lang, 'drop')}</h1>
-      <DropZone label={t(lang, 'chooseFile')} hint={t(lang, 'dropHere')} multiple onFiles={drop} />
-      <p className="mt-4">{t(lang, 'free')}</p>
+      <h1 className="mt-2 mb-4">{t(lang, 'drop')}</h1>
+      <DropZone label={t(lang, 'chooseFile')} hint={t(lang, 'dropHere')} multiple compact onFiles={drop} />
+      <p className="mt-3">{t(lang, 'free')}</p>
 
-      <div className="relative mt-8">
+      <div className="relative mt-4">
         <Search aria-hidden className="pointer-events-none absolute top-1/2 left-5 -translate-y-1/2" />
-        <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t(lang, 'search')} aria-label={t(lang, 'search')} className="min-h-16 w-full rounded-full border-3 border-(--line) bg-(--surface) pr-5 pl-14 text-xl" />
+        <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t(lang, 'search')} aria-label={t(lang, 'search')} className="min-h-14 w-full rounded-full border-3 border-(--line) bg-(--surface) pr-5 pl-14 text-xl" />
       </div>
       <div role="group" aria-label={t(lang, 'categories')} className="mt-3 flex flex-wrap gap-2">
         {(['', ...available] as const).map((c) => (
@@ -50,11 +60,14 @@ export default function Home() {
         ))}
       </div>
 
-      <p role="status" className="mt-6 min-h-6 font-semibold">
-        {files.length > 0 && <>{t(lang, 'forFiles')} {files.map((f) => f.name).join(', ')}. </>}
-        {(query || category || files.length > 0) && (matching.length ? `${t(lang, 'results')} ${matching.length}` : t(lang, 'noResults'))}
-      </p>
-      {(files.length > 0 || matching.length === 0) && <button type="button" className="btn mt-2" onClick={reset}>{t(lang, 'showAll')}</button>}
+      <div ref={results} tabIndex={-1} className="mt-3 flex scroll-mt-4 items-center gap-4">
+        {files.length > 0 && <Preview key={files[0].name} file={files[0]} heic alt={`${t(lang, 'preview')} ${files[0].name}`} className="enter size-24 sm:size-32" />}
+        <p role="status" className="min-h-6 min-w-0 font-semibold wrap-anywhere">
+          {files.length > 0 && <>{t(lang, 'forFiles')} {files[0].name}{files.length > 1 && ` (${t(lang, 'moreFiles')} ${files.length - 1})`}. </>}
+          {(query || category || files.length > 0) && (matching.length ? `${t(lang, 'results')} ${matching.length}` : t(lang, 'noResults'))}
+        </p>
+        {files.length > 0 && <button type="button" className="btn size-12 flex-none p-0" aria-label={t(lang, 'removeFile')} onClick={clear}><X size={20} aria-hidden /></button>}
+      </div>
 
       {available.map((c, i) => {
         const list = matching.filter((tool) => tool.category === c)

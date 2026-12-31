@@ -14,7 +14,7 @@ test('cerca per formato e annuncia i risultati', async ({ page }) => {
   await expect(page.getByRole('status')).toContainText('2')
   await page.getByRole('searchbox').fill('zzz')
   await expect(card(page)).toHaveCount(0)
-  await page.getByRole('button', { name: 'Mostra tutti' }).click()
+  await page.getByRole('searchbox').fill('')
   await expect(card(page)).toBeVisible()
 })
 
@@ -24,6 +24,29 @@ test('un file lasciato sulla home arriva già caricato nel tool', async ({ page 
   await card(page).click()
   await expect(page).toHaveURL(/converti-immagine/)
   await expect(page.getByText('rosso.heic')).toBeVisible()
+})
+
+test('anteprima del file, scorrimento agli strumenti e X per toglierlo', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.setViewportSize({ width: 390, height: 700 })
+  await open(page)
+  for (const name of ['trasparente.png', 'rosso.heic']) {
+    await page.locator('input[type=file]').setInputFiles(`tests/fixtures/${name}`)
+    const preview = page.getByRole('img', { name: `Anteprima: ${name}` })
+    await expect(preview).toBeInViewport()
+    await expect.poll(() => preview.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0)
+    await expect(card(page)).toBeInViewport()
+  }
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+  await page.getByRole('button', { name: 'Togli il file' }).click()
+  await expect(page.getByText('rosso.heic')).toHaveCount(0)
+  await expect(page.getByRole('img', { name: /Anteprima/ })).toHaveCount(0)
+})
+
+test('a 1080p le prime schede si vedono senza scorrere', async ({ page }) => {
+  await page.setViewportSize({ width: 1920, height: 945 }) // 1080 meno le barre del browser
+  await open(page)
+  await expect(card(page)).toBeInViewport({ ratio: 1 })
 })
 
 test('il tema scelto resta dopo il ricaricamento', async ({ page }) => {

@@ -1,9 +1,10 @@
-import { Check, Download, FileIcon, TriangleAlert } from 'lucide-react'
+import { Check, Download, TriangleAlert } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useParams, Link, type MetaFunction } from 'react-router'
 import { Compare } from '../components/Compare'
 import { DropZone } from '../components/DropZone'
 import { Page } from '../components/Layout'
+import { Picture, Preview } from '../components/Preview'
 import { formatSize, uniqueNames, zipFiles } from '../core/download'
 import { langFromPath, t, type MessageKey } from '../core/i18n'
 import { getTool, toolsForFiles } from '../core/registry'
@@ -105,6 +106,8 @@ function Workspace({ tool, lang }: { tool: ToolMeta; lang: Lang }) {
     }
   }
 
+  const pair = state.step === 'done' ? state.pair : undefined
+  const large = 'h-56 w-full'
   const before = files.reduce((n, f) => n + f.size, 0)
   return (
     <>
@@ -118,11 +121,13 @@ function Workspace({ tool, lang }: { tool: ToolMeta; lang: Lang }) {
             </DropZone>
           ) : (
             <div className="grid gap-6 md:grid-cols-2">
-              <div>
+              <div className="min-w-0">
+                {/* con un solo file il confronto mostra già il prima e il dopo */}
+                {files.length === 1 && !pair && <div className="mb-2"><Preview file={files[0]} heic alt={`${t(lang, 'preview')} ${files[0].name}`} className={large} /></div>}
                 <ul className="grid gap-2">
                   {files.map((f, i) => (
                     <li key={i} className="flex items-center gap-3 rounded-xl border border-(--hair) p-3">
-                      <FileIcon size={20} aria-hidden className="flex-none" />
+                      {files.length > 1 && <Preview file={f} className="size-12" />}
                       <span className="min-w-0 flex-1 truncate">{f.name}</span>
                       <span className="tabular-nums text-(--muted)">{formatSize(f.size, lang)}</span>
                     </li>
@@ -136,11 +141,15 @@ function Workspace({ tool, lang }: { tool: ToolMeta; lang: Lang }) {
                   <p className="tabular-nums">{formatSize(before, lang)} → {formatSize(state.links.reduce((n, l) => n + l.size, 0), lang)}</p>
                   {state.zip && <a className="btn btn-solid" href={state.zip} download="files.zip"><Download size={18} aria-hidden />{t(lang, 'downloadAll')}</a>}
                   {state.links.length > 1 && !state.zip && <p>{t(lang, 'zipFailed')}</p>}
+                  {state.links.length === 1 && !pair && <Picture src={state.links[0].url} alt={`${t(lang, 'preview')} ${state.links[0].name}`} className={large} />}
                   {state.links.map((l) => (
                     <div key={l.url} className="grid min-w-0 gap-1">
-                      <a className={`btn min-w-0 ${state.zip ? '' : 'btn-solid'}`} href={l.url} download={l.name}>
-                        <Download size={18} aria-hidden className="flex-none" /><span className="truncate">{t(lang, 'download')} {l.name}</span>
-                      </a>
+                      <div className="flex min-w-0 items-center gap-3">
+                        {state.links.length > 1 && <Picture src={l.url} className="size-12" />}
+                        <a className={`btn min-w-0 flex-1 ${state.zip ? '' : 'btn-solid'}`} href={l.url} download={l.name}>
+                          <Download size={18} aria-hidden className="flex-none" /><span className="truncate">{t(lang, 'download')} {l.name}</span>
+                        </a>
+                      </div>
                       {l.note && <p className="text-sm">{t(lang, l.note)}</p>}
                     </div>
                   ))}
@@ -165,7 +174,7 @@ function Workspace({ tool, lang }: { tool: ToolMeta; lang: Lang }) {
                   )}
                 </div>
               )}
-              {state.step === 'done' && state.pair && <Compare {...state.pair} lang={lang} />}
+              {pair && <Compare {...pair} lang={lang} />}
             </div>
           )}
         </div>

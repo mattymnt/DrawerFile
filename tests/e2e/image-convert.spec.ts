@@ -92,6 +92,14 @@ test('se lo ZIP non riesce restano i singoli file', async ({ page }) => {
   await expect(page.getByRole('link', { name: /^Scarica/ })).toHaveCount(2)
 })
 
+test('anteprima del file caricato e del risultato', async ({ page }) => {
+  await convert(page, 'rosso.heic', 'WebP')
+  for (const name of ['rosso.heic', 'rosso.webp']) {
+    const preview = page.getByRole('img', { name: `Anteprima: ${name}` })
+    await expect.poll(() => preview.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0)
+  }
+})
+
 test('un file rotto spiega il problema e resta al suo posto', async ({ page }) => {
   await convert(page, 'finta.png')
   await expect(page.getByRole('alert')).toContainText('Non riesco a leggere')

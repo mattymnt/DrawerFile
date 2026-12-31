@@ -6,8 +6,8 @@ import type { ToolMeta } from '../../app/core/types'
 const tools: ToolMeta[] = await Promise.all(
   readdirSync('app/tools').map(async (id) => (await import(`../../app/tools/${id}/meta.ts`)).default),
 )
-// shortcut: un campione per le sole immagini; aggiungere le altre categorie con la Fase 2
-const samples: Partial<Record<ToolMeta['category'], string>> = { image: 'tests/fixtures/trasparente.png', pdf: 'tests/fixtures/trasparente.png' }
+// shortcut: manca il campione audio; aggiungerlo con i tool audio
+const samples: Partial<Record<ToolMeta['category'], string>> = { image: 'tests/fixtures/trasparente.png', pdf: 'tests/fixtures/trasparente.png', video: 'tests/fixtures/video.mp4' }
 
 /** Richieste vietate e violazioni CSP di pagina, worker e service worker. */
 async function watch(context: BrowserContext, page: Page, baseURL: string) {
@@ -29,13 +29,13 @@ async function run(page: Page, slug: string, action: string, file: string, forma
   await page.locator('input[type=file]').setInputFiles(file)
   if (format) await page.locator('label.choice', { hasText: format }).click()
   await page.getByRole('button', { name: action, exact: true }).click()
-  await expect(page.getByRole('heading', { name: 'Fatto' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Fatto' })).toBeVisible({ timeout: 60_000 })
 }
 
 for (const { id, category, accept, text } of tools) {
   test(`${id}: nessun invio e nessuna violazione`, async ({ context, page, baseURL }) => {
     const problems = await watch(context, page, baseURL!)
-    await run(page, text.it.slug, text.it.action, accept.includes('.pdf') ? 'tests/fixtures/pagina.pdf' : accept.includes('.png') ? samples[category]! : 'tests/fixtures/rosso.heic')
+    await run(page, text.it.slug, text.it.action, accept.includes('.pdf') ? 'tests/fixtures/pagina.pdf' : category === 'video' || accept.includes('.png') ? samples[category]! : 'tests/fixtures/rosso.heic')
     expect(problems).toEqual([])
   })
 }

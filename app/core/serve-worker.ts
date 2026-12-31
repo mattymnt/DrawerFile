@@ -1,6 +1,7 @@
+import { setTab } from './storage'
 import { ToolError, type ErrorCode, type FileResult, type ProcessFn } from './types'
 
-export type Request = { id: string; files: File[]; options: unknown }
+export type Request = { id: string; files: File[]; options: unknown; tab?: string }
 export type Response =
   | { type: 'progress'; progress: Parameters<Parameters<ProcessFn<unknown>>[2]>[0] }
   | { type: 'done'; files: FileResult[] }
@@ -12,6 +13,7 @@ export function serveTools(loaders: Loaders): void {
   const send = (message: Response) => self.postMessage(message)
   self.onmessage = async ({ data }: MessageEvent<Request>) => {
     try {
+      if (data.tab) setTab(data.tab)
       const load = loaders[data.id]
       if (!load) throw new Error(`Tool sconosciuto: ${data.id}`)
       const process = await load()

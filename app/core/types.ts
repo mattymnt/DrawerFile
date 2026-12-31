@@ -3,7 +3,7 @@ export type Category = 'image' | 'video' | 'audio' | 'pdf'
 export type Stage = 'loading' | 'reading' | 'processing' | 'saving'
 export type ErrorCode =
   | 'unreadable' | 'unsupported' | 'encrypted' | 'too-large'
-  | 'animated' | 'pages' | 'no-space' | 'no-audio' | 'download' | 'unknown'
+  | 'animated' | 'pages' | 'no-space' | 'no-audio' | 'download' | 'target-too-small' | 'unknown'
 
 export class ToolError extends Error {
   constructor(public code: ErrorCode, public file?: string) {

@@ -3,6 +3,7 @@ import { useEffect } from 'react'
 import { themeScript } from './components/ThemeToggle'
 import { UpdateBanner } from './components/UpdateBanner'
 import { langFromPath } from './core/i18n'
+import { cleanTempFiles, tabId } from './core/storage'
 import './app.css'
 
 export function Layout({ children }: { children: React.ReactNode }) {
@@ -30,6 +31,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
 export default function App() {
   useEffect(() => {
     document.documentElement.dataset.ready = '' // l'app risponde ai clic
+    tabId()
+    cleanTempFiles().catch(console.error) // risultati video delle visite precedenti
     // un file lasciato fuori dall'area di rilascio non deve aprirsi al posto del sito
     const stop = (e: Event) => e.preventDefault()
     addEventListener('dragover', stop)

@@ -1,4 +1,5 @@
 import type { Request, Response } from './serve-worker'
+import { tabId } from './storage'
 import { ToolError, type FileResult, type OnProgress } from './types'
 
 type Options = { onProgress: OnProgress; signal: AbortSignal }
@@ -23,6 +24,6 @@ export function runInWorker(worker: Worker, id: string, files: File[], options: 
       else if (data.type === 'done') finish(() => resolve(data.files))
       else finish(() => reject(new ToolError(data.code, data.file)))
     }
-    worker.postMessage({ id, files, options } satisfies Request)
+    worker.postMessage({ id, files, options, tab: tabId() } satisfies Request)
   })
 }

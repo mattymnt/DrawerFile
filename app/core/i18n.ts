@@ -26,7 +26,7 @@ const it = {
   chooseFiles: 'Scegli i file',
   orDrag: 'oppure trascinali qui',
   accepted: 'Formati accettati:',
-  alreadyOptimized: 'Già ottimizzata: resta l’originale',
+  alreadyOptimized: 'Già ottimizzato: resta l’originale',
   firstFrame: 'Era un’animazione: resta solo il primo fotogramma',
   overTarget: 'Non riesco a scendere fino alla dimensione chiesta: questo è il file più piccolo che posso fare',
   zipFailed: 'Lo ZIP è troppo grande per questo dispositivo: scarica i file uno per uno.',
@@ -63,6 +63,7 @@ const it = {
   errUnsupported: 'Questo formato non è supportato dal tuo browser.',
   errEncrypted: 'Il PDF è protetto da password: usane una copia senza protezione.',
   errPages: 'Controlla le pagine: scrivi numeri che esistono nel documento, per esempio 1-3, 5.',
+  errTarget: 'La dimensione chiesta è troppo piccola per un video così lungo: scegline una più grande o taglia il video.',
   errUnknown: 'Qualcosa è andato storto. Riprova: i tuoi file sono ancora qui.',
 }
 export type MessageKey = keyof typeof it
@@ -129,6 +130,7 @@ const en: Record<MessageKey, string> = {
   errUnsupported: 'Your browser doesn’t support this format.',
   errEncrypted: 'This PDF is password protected: use a copy without protection.',
   errPages: 'Check the pages: type numbers that exist in the document, for example 1-3, 5.',
+  errTarget: 'The requested size is too small for a video this long: pick a bigger one or trim the video.',
   errUnknown: 'Something went wrong. Try again: your files are still here.',
 }
 export const messages = { it, en }

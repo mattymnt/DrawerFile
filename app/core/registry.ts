@@ -30,10 +30,12 @@ export function searchTools(lang: Lang, query: string, list: ToolMeta[]): ToolMe
   })
 }
 
+export const accepts = (tool: ToolMeta, file: Pick<File, 'name'>) => tool.accept.some((ext) => file.name.toLowerCase().endsWith(ext))
+
 export function toolsForFiles(files: Pick<File, 'name'>[], list: ToolMeta[]): ToolMeta[] {
   return list.filter(
     (tool) =>
       (tool.multiple || files.length === 1) &&
-      files.every((f) => tool.accept.some((ext) => f.name.toLowerCase().endsWith(ext))),
+      files.every((f) => accepts(tool, f)),
   )
 }

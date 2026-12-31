@@ -1,12 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type BrowserContext, type Page } from '@playwright/test'
-import { readdirSync } from 'node:fs'
-import type { ToolMeta } from '../../app/core/types'
-
-const tools: ToolMeta[] = await Promise.all(
-  readdirSync('app/tools').map(async (id) => (await import(`../../app/tools/${id}/meta.ts`)).default),
-)
-const samples: Partial<Record<ToolMeta['category'], string>> = { image: 'tests/fixtures/trasparente.png', pdf: 'tests/fixtures/trasparente.png', video: 'tests/fixtures/video.mp4', audio: 'tests/fixtures/tono.wav' }
+import { sampleFor, tools } from './samples'
 
 /** Richieste vietate e violazioni CSP di pagina, worker e service worker. */
 async function watch(context: BrowserContext, page: Page, baseURL: string) {
@@ -35,10 +29,10 @@ async function run(page: Page, slug: string, action: string, file: string, forma
   await expect(done).toBeVisible({ timeout: 60_000 })
 }
 
-for (const { id, category, accept, text } of tools) {
-  test(`${id}: nessun invio e nessuna violazione`, async ({ context, page, baseURL }) => {
+for (const tool of tools) {
+  test(`${tool.id}: nessun invio e nessuna violazione`, async ({ context, page, baseURL }) => {
     const problems = await watch(context, page, baseURL!)
-    await run(page, text.it.slug, text.it.action, accept.includes('.pdf') ? 'tests/fixtures/pagina.pdf' : accept.includes('.mp4') ? samples.video! : category === 'audio' || accept.includes('.png') ? samples[category]! : 'tests/fixtures/rosso.heic')
+    await run(page, tool.text.it.slug, tool.text.it.action, sampleFor(tool))
     expect(problems).toEqual([])
   })
 }

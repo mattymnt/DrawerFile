@@ -1,3 +1,4 @@
+import { NumberInput } from '../../components/NumberInput'
 import type { Lang } from '../../core/types'
 
 // maxKB 0 = nessun limite
@@ -28,7 +29,7 @@ export default function ToolOptions({ files, value, onChange, lang }: { files: F
     </fieldset>
     <label className="grid gap-1 font-semibold">
       {text[lang].max}
-      <input type="number" min={1} inputMode="numeric" value={value.maxKB || ''} onChange={(e) => onChange({ ...value, maxKB: Math.max(0, Math.floor(Number(e.target.value))) })} className="min-h-11 w-40 rounded-xl border-3 border-(--line) bg-(--surface) px-3 tabular-nums" />
+      <NumberInput min={1} inputMode="numeric" value={value.maxKB} onChange={(maxKB) => onChange({ ...value, maxKB })} className="min-h-11 w-40 rounded-xl border-3 border-(--line) bg-(--surface) px-3 tabular-nums" />
       {value.maxKB > 0 && <span className="text-sm font-normal">{text[lang].auto}</span>}
     </label>
     </>

@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import { readFileSync } from 'node:fs'
 
 const open = async (page: Page, slug: string, fixture?: string) => {
   await page.goto(`/it/${slug}`)
@@ -42,8 +43,12 @@ test('MP4 in WebM e in MKV, anche senza audio: la durata resta', async ({ page }
 })
 
 test('codec non leggibile e AVI: messaggio di formato non supportato', async ({ page }) => {
+  await open(page, 'converti-video', 'vecchio.avi')
+  await expect(page.getByRole('alert')).toContainText('non accetta: vecchio.avi')
   for (const file of ['codec.mp4', 'vecchio.avi']) {
-    await open(page, 'converti-video', file)
+    await open(page, 'converti-video')
+    // anche l'AVI con l'estensione cambiata
+    await page.locator('input[type=file]').setInputFiles({ name: 'prova.mp4', mimeType: 'video/mp4', buffer: readFileSync(`tests/fixtures/${file}`) })
     await page.getByRole('button', { name: 'Converti' }).click()
     await expect(page.getByRole('alert')).toContainText('non è supportato')
   }
@@ -77,6 +82,7 @@ test('taglia da 1 a 3 secondi, da tastiera', async ({ page }) => {
   for (let i = 0; i < 10; i++) await page.keyboard.press('ArrowLeft')
   await expect(end).toHaveValue('3')
   await end.fill('0.5')
+  await end.blur()
   await expect(end).toHaveValue('1.1')
   await end.fill('3')
   await page.getByRole('button', { name: 'Taglia' }).click()

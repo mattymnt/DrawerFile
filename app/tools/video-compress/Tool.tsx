@@ -1,4 +1,5 @@
 import { Choices } from '../../components/Choices'
+import { NumberInput } from '../../components/NumberInput'
 import { useMediaInfo } from '../../components/useMediaInfo'
 import type { Lang } from '../../core/types'
 import { AUDIO_BITRATE, bitrateFor, MIN_VIDEO_BITRATE } from './bitrate'
@@ -25,7 +26,7 @@ export default function ToolOptions({ files, value, onChange, lang }: { files: F
       </div>
       <label className="grid gap-1 font-semibold">
         {t.max}
-        <input type="number" min={1} step="any" inputMode="decimal" value={value.targetMB || ''} onChange={(e) => onChange({ ...value, targetMB: Math.max(0, Number(e.target.value)) })} className="min-h-11 w-40 rounded-xl border-3 border-(--line) bg-(--surface) px-3 tabular-nums" />
+        <NumberInput min={0} step="any" inputMode="decimal" value={value.targetMB} onChange={(targetMB) => onChange({ ...value, targetMB })} className="min-h-11 w-40 rounded-xl border-3 border-(--line) bg-(--surface) px-3 tabular-nums" />
         <span role="status" className={`text-sm font-normal ${tooSmall ? 'text-(--danger)' : ''}`}>{tooSmall ? t.small : value.targetMB ? t.auto : ''}</span>
       </label>
     </>

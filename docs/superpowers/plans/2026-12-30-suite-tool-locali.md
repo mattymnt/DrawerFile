@@ -324,6 +324,8 @@ export function writableFormats(): Promise<string[]>
 
 ### Task 25: controllo finale
 
-- [ ] Prova manuale con tastiera, NVDA e zoom 200% su tutti i tool; prova su un telefono vero.
-- [ ] README con guida "Aggiungi un tool" provata creando un tool da zero.
-- [ ] Review dell'intero progetto, correzioni, pubblicazione con l'ok dell'utente.
+- [x] Prova automatica con tastiera e zoom 200% su tutti i tool.
+- [ ] Prova manuale (utente): `docs/prova-manuale.md`.
+- [x] README con guida "Aggiungi un tool" provata creando un tool da zero.
+- [x] Review dell'intero progetto, correzioni.
+- [ ] Pubblicazione con l'ok dell'utente.

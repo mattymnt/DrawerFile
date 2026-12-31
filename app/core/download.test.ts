@@ -5,6 +5,7 @@ import { formatSize, renameTo, uniqueNames, zipFiles } from './download'
 test('nomi ripetuti non si sovrascrivono', () => {
   expect(uniqueNames(['a.png', 'a.png', 'a.png'])).toEqual(['a.png', 'a (2).png', 'a (3).png'])
   expect(uniqueNames(['a', 'a', 'b'])).toEqual(['a', 'a (2)', 'b'])
+  expect(uniqueNames(['a.png', 'A.png'])).toEqual(['a.png', 'A (2).png'])
   expect(uniqueNames(['a.png', 'a (2).png', 'a.png'])).toEqual(['a.png', 'a (2).png', 'a (3).png'])
 })
 

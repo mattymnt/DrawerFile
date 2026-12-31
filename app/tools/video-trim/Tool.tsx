@@ -19,6 +19,8 @@ export default function ToolOptions({ files, value, onChange, lang, max = Infini
   const info = useMediaInfo(files[0])
   const video = useRef<HTMLVideoElement>(null)
   const [src, setSrc] = useState('')
+  // cifre in corso di scrittura: correggerle a ogni tasto impedirebbe di scrivere "12" con l'inizio a 5
+  const [draft, setDraft] = useState<{ side: 'start' | 'end'; text: string }>()
   useEffect(() => {
     const url = URL.createObjectURL(files[0])
     setSrc(url)
@@ -34,13 +36,22 @@ export default function ToolOptions({ files, value, onChange, lang, max = Infini
     onChange(follow ? { start: next.start, end: null } : next)
     if (video.current) video.current.currentTime = next[side]
   }
+  const type = (side: 'start' | 'end', text: string) => {
+    setDraft({ side, text })
+    const v = Number(text)
+    if (text && (side === 'start' ? v >= 0 && v <= end - MIN : v >= value.start + MIN && v <= duration)) set(side, v)
+  }
+  const leave = (side: 'start' | 'end') => {
+    if (draft?.text) set(side, Number(draft.text))
+    setDraft(undefined)
+  }
   const field = (side: 'start' | 'end') => {
     const v = round(side === 'start' ? value.start : end)
     return (
       <div className="grid gap-1">
         <label className="font-semibold">
           {t[side]} <span className="font-normal">({t.seconds})</span>
-          <input type="number" min={0} max={round(duration)} step={0.1} inputMode="decimal" value={v} onChange={(e) => e.target.value !== '' && set(side, Number(e.target.value))} className="mt-1 block min-h-11 w-32 rounded-xl border-3 border-(--line) bg-(--surface) px-3 tabular-nums" />
+          <input type="number" min={0} max={round(duration)} step={0.1} inputMode="decimal" value={draft?.side === side ? draft.text : v} onChange={(e) => type(side, e.target.value)} onBlur={() => leave(side)} className="mt-1 block min-h-11 w-32 rounded-xl border-3 border-(--line) bg-(--surface) px-3 tabular-nums" />
         </label>
         <input type="range" aria-label={`${t[side]}, ${t.seconds}`} min={0} max={duration} step={MIN} value={v} onChange={(e) => set(side, Number(e.target.value))} className="block min-h-11 w-full accent-(--ink)" />
       </div>

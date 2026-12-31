@@ -1,5 +1,5 @@
 import { Links, Meta, Outlet, Scripts, ScrollRestoration, useLocation } from 'react-router'
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { themeScript } from './components/ThemeToggle'
 import { UpdateBanner } from './components/UpdateBanner'
 import { langFromPath } from './core/i18n'
@@ -29,6 +29,18 @@ export function Layout({ children }: { children: React.ReactNode }) {
 }
 
 export default function App() {
+  const { pathname } = useLocation()
+  const last = useRef(pathname)
+  // la pagina cambia senza ricaricarsi: senza questo chi usa un lettore di schermo non se ne accorge
+  useEffect(() => {
+    if (last.current === pathname) return
+    const first = last.current === '/' // arrivo dalla scelta della lingua: è ancora il primo caricamento
+    last.current = pathname
+    const title = document.querySelector('h1')
+    if (first || !title) return
+    title.tabIndex = -1
+    title.focus({ preventScroll: true })
+  }, [pathname])
   useEffect(() => {
     document.documentElement.dataset.ready = '' // l'app risponde ai clic
     tabId()

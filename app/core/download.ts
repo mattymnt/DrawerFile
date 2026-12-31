@@ -11,8 +11,9 @@ export function uniqueNames(names: string[]): string[] {
     const dot = name.lastIndexOf('.')
     const [base, ext] = dot > 0 ? [name.slice(0, dot), name.slice(dot)] : [name, '']
     let candidate = name
-    for (let n = 2; used.has(candidate); n++) candidate = `${base} (${n})${ext}`
-    used.add(candidate)
+    // Windows e macOS non distinguono maiuscole e minuscole
+    for (let n = 2; used.has(candidate.toLowerCase()); n++) candidate = `${base} (${n})${ext}`
+    used.add(candidate.toLowerCase())
     return candidate
   })
 }

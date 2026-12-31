@@ -1,5 +1,6 @@
 import { ArrowDown, ArrowUp, Check, Download, TriangleAlert } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { useLocation, useParams, Link, type MetaFunction } from 'react-router'
 import { Compare } from '../components/Compare'
 import { DropZone } from '../components/DropZone'
@@ -8,7 +9,7 @@ import { Picture, Preview } from '../components/Preview'
 import { assetSize, isCached } from '../core/assets'
 import { formatSize, uniqueNames, zipFiles } from '../core/download'
 import { langFromPath, t, type MessageKey } from '../core/i18n'
-import { getTool, tools, toolsForFiles } from '../core/registry'
+import { accepts, getTool, tools, toolsForFiles } from '../core/registry'
 import { runTool } from '../core/runner'
 import { getPendingFiles, setPendingFiles } from '../core/session'
 import { getToolUI } from '../core/tool-ui'
@@ -74,7 +75,10 @@ function Workspace({ tool, lang }: { tool: ToolMeta; lang: Lang }) {
   const confirm = useRef<HTMLParagraphElement>(null)
   const start = useRef<HTMLButtonElement>(null)
   const lastStep = useRef<State['step']>('ready')
+  const panel = useRef<HTMLDivElement>(null)
+  const list = useRef<HTMLUListElement>(null)
   const [moved, setMoved] = useState('')
+  const [rejected, setRejected] = useState<string[]>([])
 
   useEffect(() => {
     const waiting = getPendingFiles()
@@ -96,6 +100,20 @@ function Workspace({ tool, lang }: { tool: ToolMeta; lang: Lang }) {
     setFiles(next)
     if (ui.ownPreview) setOptions(ui.defaultOptions)
     setState({ step: 'ready' })
+  }
+
+  // il pulsante premuto sparisce: il focus passa all'elenco dei file, o torna alla scelta
+  const choose = (all: File[]) => {
+    const good = all.filter((f) => accepts(tool, f)) // trascinando, il browser non controlla il tipo
+    flushSync(() => {
+      setRejected(all.filter((f) => !good.includes(f)).map((f) => f.name))
+      if (good.length) pick(good)
+    })
+    list.current?.focus()
+  }
+  const remove = () => {
+    flushSync(() => { setRejected([]); pick([]) })
+    panel.current?.querySelector('button')?.focus()
   }
 
   function move(from: number, to: number) {
@@ -150,9 +168,10 @@ function Workspace({ tool, lang }: { tool: ToolMeta; lang: Lang }) {
       <div className="drawer enter" style={{ ['--c' as string]: `var(--${tool.category})` }}>
         <h1 className="mt-2 mb-3">{text.title}</h1>
         <p className="mb-5 max-w-prose text-lg font-medium">{text.description}</p>
-        <div className="panel">
+        <div ref={panel} className="panel">
+          {rejected.length > 0 && <p role="alert" className="mb-4 flex gap-2 font-semibold text-(--danger)"><TriangleAlert aria-hidden className="flex-none" /><span className="min-w-0 wrap-anywhere">{t(lang, 'rejected')} {rejected.join(', ')}</span></p>}
           {files.length === 0 ? (
-            <DropZone label={t(lang, 'chooseFiles')} hint={t(lang, 'orDrag')} accept={tool.accept} multiple={tool.multiple} onFiles={pick}>
+            <DropZone label={t(lang, 'chooseFiles')} hint={t(lang, 'orDrag')} accept={tool.accept} multiple={tool.multiple} onFiles={choose}>
               <p className="text-sm text-(--muted)">{t(lang, 'accepted')} {tool.accept.map((a) => a.slice(1).toUpperCase()).join(', ')}</p>
             </DropZone>
           ) : (
@@ -160,7 +179,7 @@ function Workspace({ tool, lang }: { tool: ToolMeta; lang: Lang }) {
               <div className="min-w-0">
                 {/* con un solo file il confronto mostra già il prima e il dopo */}
                 {files.length === 1 && !pair && !ui.ownPreview && <div className="mb-2"><Preview file={files[0]} heic alt={`${t(lang, 'preview')} ${files[0].name}`} className={large} /></div>}
-                <ul className="grid gap-2">
+                <ul ref={list} tabIndex={-1} aria-label={t(lang, 'chosenFiles')} className="grid gap-2">
                   {files.map((f, i) => (
                     <li key={idOf(f)} className="flex min-w-0 flex-wrap items-center gap-3 rounded-xl border border-(--hair) p-3">
                       {files.length > 1 && <Preview file={f} className="size-12" />}
@@ -177,7 +196,7 @@ function Workspace({ tool, lang }: { tool: ToolMeta; lang: Lang }) {
                   ))}
                 </ul>
                 {ui.reorder && <p role="status" className="sr-only">{moved}</p>}
-                {state.step !== 'busy' && <button type="button" className="btn mt-3" onClick={() => pick([])}>{t(lang, state.step === 'done' ? 'other' : 'remove')}</button>}
+                {state.step !== 'busy' && <button type="button" className="btn mt-3" onClick={remove}>{t(lang, state.step === 'done' ? 'other' : 'remove')}</button>}
               </div>
               {state.step === 'done' ? (
                 <div className="enter grid content-start gap-3">

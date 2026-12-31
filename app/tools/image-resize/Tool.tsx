@@ -1,4 +1,5 @@
 import { Choices } from '../../components/Choices'
+import { NumberInput } from '../../components/NumberInput'
 import type { Lang } from '../../core/types'
 
 export const ratios = ['1:1', '4:5', '16:9', '9:16'] as const
@@ -22,7 +23,7 @@ export default function ToolOptions({ value, onChange, lang }: { files: File[]; 
   const number = (key: 'width' | 'height' | 'percent', label: string, max: number) => (
     <label className="font-semibold">
       {label}
-      <input type="number" inputMode="numeric" min={1} max={max} className={field} value={value[key] || ''} onChange={(e) => onChange({ ...value, [key]: Number(e.target.value) })} />
+      <NumberInput inputMode="numeric" min={1} max={max} className={field} value={value[key]} onChange={(v) => onChange({ ...value, [key]: v })} />
     </label>
   )
   return (

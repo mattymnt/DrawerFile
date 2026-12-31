@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import { readFileSync } from 'node:fs'
 
 const open = async (page: Page, slug: string, fixture: string | string[]) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
@@ -70,10 +71,10 @@ test('converti audio: ogni formato si riapre con la stessa durata, anche più fi
     await page.getByRole('button', { name: 'Cambia opzioni' }).click()
   }
   await page.getByRole('button', { name: 'Togli tutto' }).click()
-  await page.locator('input[type=file]').setInputFiles(['tests/fixtures/tono.wav', 'tests/fixtures/video.mp4'])
+  await page.locator('input[type=file]').setInputFiles(['tono.wav', 'altro.wav'].map((name) => ({ name, mimeType: 'audio/wav', buffer: readFileSync('tests/fixtures/tono.wav') })))
   await page.getByRole('button', { name: 'Converti' }).click()
   await href(page, 'tono.wav')
-  await href(page, 'video.wav')
+  await href(page, 'altro.wav')
 })
 
 test('PDF: uno si divide, due si uniscono, intervallo sbagliato segnalato', async ({ page }) => {

@@ -2,11 +2,11 @@
 
 **Obiettivo:** prima versione del sito con 12 tool, più quelli della Fase 1b. Design: `docs/superpowers/specs/2026-12-30-suite-tool-locali-design.md`.
 
-**Fatto:** design e piano approvati. Stile scelto: **B Cassettiera** (colori pieni per categoria, Gabarito + Figtree, `app/app.css`). Task 2-8 tranne le parti rinviate: base, registro, worker, stile e tema, pagina comune dei tool, home, tool "Converti immagine". Task 9: "Comprimi immagine" con confronto prima/dopo. Task 10: "Ridimensiona immagine" (percentuale, pixel, formati 1:1, 4:5, 16:9, 9:16). Task 11: CSP con hash in ogni pagina e come header per i worker, pagine Privacy e Licenze, `scripts/postbuild.ts`. Task 12: `app/sw.js` (struttura subito, motori al primo uso), avviso "Aggiorna", manifest e icone. Review di tutto il branch con le correzioni importanti. Ritocchi UI: anteprime (home, strumento, risultato), scorrimento agli strumenti, X per togliere il file, home compatta. Task 26: pagina "HEIC in JPG" (riusa elaborazione e cursore qualità di Converti). Task 27: FAQ sui metadati (prove in `tests/e2e/metadata.spec.ts`). Task 28: dal risultato si passa a un altro strumento. Task 29: dimensione massima in kB in Comprimi (i PNG restano senza perdita: se non bastano, avviso). Branch `fase-1` (non esiste ancora `main`).
+**Fatto:** design e piano approvati. Stile scelto: **B Cassettiera** (colori pieni per categoria, Gabarito + Figtree, `app/app.css`). Task 2-8 tranne le parti rinviate: base, registro, worker, stile e tema, pagina comune dei tool, home, tool "Converti immagine". Task 9: "Comprimi immagine" con confronto prima/dopo. Task 10: "Ridimensiona immagine" (percentuale, pixel, formati 1:1, 4:5, 16:9, 9:16). Task 11: CSP con hash in ogni pagina e come header per i worker, pagine Privacy e Licenze, `scripts/postbuild.ts`. Task 12: `app/sw.js` (struttura subito, motori al primo uso), avviso "Aggiorna", manifest e icone. Review di tutto il branch con le correzioni importanti. Ritocchi UI: anteprime (home, strumento, risultato), scorrimento agli strumenti, X per togliere il file, home compatta. Task 26: pagina "HEIC in JPG" (riusa elaborazione e cursore qualità di Converti). Task 27: FAQ sui metadati (prove in `tests/e2e/metadata.spec.ts`). Task 28: dal risultato si passa a un altro strumento. Task 29: dimensione massima in kB in Comprimi (i PNG restano senza perdita: se non bastano, avviso). Task 30: "Ritaglia e ruota" (un file alla volta, riquadro libero o 1:1, 4:5, 16:9, 9:16, angoli trascinabili e quattro cursori). Branch `fase-1` (non esiste ancora `main`).
 
 **Da fare:**
 1. Task 13, pubblicazione: servono l'ok dell'utente, un repository GitHub e un account Cloudflare. Pages: comando `npm run build`, cartella `build/client` (Node 24 da `.node-version`).
-2. Fase 1b, Task 30-32 (ritaglia e ruota, JPG in PDF, PDF in JPG).
+2. Fase 1b, Task 31-32 (JPG in PDF, PDF in JPG).
 3. Fase 2 (video, audio, PDF), dal Task 14.
 
 **Decisioni e perché:**
@@ -24,6 +24,7 @@
 - Animazioni: Comprimi e Ridimensiona le rifiutano (tranne i PNG animati in Comprimi, che restano animati); Converti tiene il primo fotogramma e avvisa.
 - HEIC: i colori Display P3 delle foto iPhone si convertono in sRGB in `app/core/image.ts`, perché libheif non lo fa.
 - Anteprima HEIC: copia piccola creata con `image-resize`, solo per il file mostrato in grande; negli elenchi di più file c'è un'icona.
+- Ritaglio: i cursori sono l'alternativa al trascinamento (WCAG 2.5.7) e la via da tastiera; il riquadro è salvato in frazioni, così l'anteprima piccola basta. `ownPreview` in `Tool.tsx` = le opzioni mostrano già il file.
 - Ogni strumento usa `eachFile` (`app/core/each-file.ts`): un file che fallisce si salta e si segnala; l'errore generale resta solo se falliscono tutti.
 - Niente download da YouTube; estensione come progetto separato.
 

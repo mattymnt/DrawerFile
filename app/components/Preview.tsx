@@ -19,6 +19,11 @@ const small: Options = { ...defaultOptions, mode: 'pixels', width: 640, height: 
 
 /** Anteprima di un file scelto. Quasi nessun browser mostra gli HEIC: con `heic` se ne crea una copia piccola. */
 export function Preview({ file, heic, ...box }: { file: File; heic?: boolean; alt?: string; className: string }) {
+  return <Picture src={usePreviewSrc(file, heic)} {...box} />
+}
+
+/** URL da mostrare: undefined = in arrivo, vuoto = niente anteprima. */
+export function usePreviewSrc(file: File, heic?: boolean) {
   const [src, setSrc] = useState<string>()
   useEffect(() => {
     const job = new AbortController()
@@ -35,5 +40,5 @@ export function Preview({ file, heic, ...box }: { file: File; heic?: boolean; al
     } else show(!file.type || file.type.startsWith('image/') ? file : undefined)
     return () => { job.abort(); URL.revokeObjectURL(url) }
   }, [file, heic])
-  return <Picture src={src} {...box} />
+  return src
 }

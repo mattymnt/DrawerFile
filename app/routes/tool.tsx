@@ -81,7 +81,12 @@ function Workspace({ tool, lang }: { tool: ToolMeta; lang: Lang }) {
     ;({ ready: start, busy: working, done: doneTitle })[state.step].current?.focus()
   }, [state.step])
 
-  const pick = (next: File[]) => { setPendingFiles(next); setFiles(next); setState({ step: 'ready' }) }
+  const pick = (next: File[]) => {
+    setPendingFiles(next)
+    setFiles(next)
+    if (ui.ownPreview) setOptions(ui.defaultOptions)
+    setState({ step: 'ready' })
+  }
 
   async function run() {
     const controller = (job.current = new AbortController())
@@ -125,10 +130,10 @@ function Workspace({ tool, lang }: { tool: ToolMeta; lang: Lang }) {
               <p className="text-sm text-(--muted)">{t(lang, 'accepted')} {tool.accept.map((a) => a.slice(1).toUpperCase()).join(', ')}</p>
             </DropZone>
           ) : (
-            <div className="grid gap-6 md:grid-cols-2">
+            <div className={`grid gap-6 ${ui.ownPreview ? '' : 'md:grid-cols-2'}`}>
               <div className="min-w-0">
                 {/* con un solo file il confronto mostra già il prima e il dopo */}
-                {files.length === 1 && !pair && <div className="mb-2"><Preview file={files[0]} heic alt={`${t(lang, 'preview')} ${files[0].name}`} className={large} /></div>}
+                {files.length === 1 && !pair && !ui.ownPreview && <div className="mb-2"><Preview file={files[0]} heic alt={`${t(lang, 'preview')} ${files[0].name}`} className={large} /></div>}
                 <ul className="grid gap-2">
                   {files.map((f, i) => (
                     <li key={i} className="flex items-center gap-3 rounded-xl border border-(--hair) p-3">

@@ -45,8 +45,6 @@ for (const format of ['WebP', 'AVIF']) {
 }
 
 test('WAV in FLAC: il codificatore rispetta la CSP', async ({ context, page, baseURL }) => {
-  test.setTimeout(150_000) // diagnosi: lento o bloccato?
-  page.on('console', (m) => console.log('pagina:', m.type(), m.text()))
   const problems = await watch(context, page, baseURL!)
   await run(page, 'converti-audio', 'Converti', 'tests/fixtures/tono.wav', 'FLAC')
   expect(problems).toEqual([])

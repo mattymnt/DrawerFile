@@ -20,18 +20,11 @@ async function href(page: Page, name: string) {
 }
 /** Prima riga di byte e durata di un audio, lette dal browser. */
 async function audio(page: Page, name: string) {
-  const url = await href(page, name)
-  // diagnosi: il file prodotto finisce tra i risultati della CI
-  const b64 = await page.evaluate(async (url) => {
-    const blob = await (await fetch(url)).blob()
-    return new Promise<string>((ok) => { const r = new FileReader(); r.onload = () => ok((r.result as string).split(',')[1]); r.readAsDataURL(blob) })
-  }, url)
-  await test.info().attach(name, { body: Buffer.from(b64, 'base64') })
   return page.evaluate(async (url) => {
     const bytes = await (await fetch(url)).arrayBuffer()
     const head = String.fromCharCode(...new Uint8Array(bytes, 0, 4))
     return { head, duration: (await new OfflineAudioContext(1, 1, 44100).decodeAudioData(bytes)).duration }
-  }, url)
+  }, await href(page, name))
 }
 
 test('video in GIF: intestazione, fotogrammi e larghezza', async ({ page }) => {
@@ -57,8 +50,7 @@ test('estrai audio: MP3, WAV, originale; senza audio si dice', async ({ page }) 
   for (const [choice, name] of [['MP3', 'video.mp3'], ['WAV', 'video.wav'], ['Originale', 'video.m4a']]) {
     await page.locator('label.choice', { hasText: choice }).click()
     await page.getByRole('button', { name: 'Estrai' }).click()
-    const { duration } = await audio(page, name)
-    expect(Math.abs(duration - 4), `${name}: ${duration} s`).toBeLessThan(0.15)
+    expect(Math.abs((await audio(page, name)).duration - 4), name).toBeLessThan(0.15)
     await page.getByRole('button', { name: 'Cambia opzioni' }).click()
   }
   await page.getByRole('button', { name: 'Togli tutto' }).click()
@@ -74,7 +66,7 @@ test('converti audio: ogni formato si riapre con la stessa durata, anche più fi
     await page.locator('label.choice', { hasText: format }).click()
     await page.getByRole('button', { name: 'Converti' }).click()
     const out = await audio(page, `tono.${format.toLowerCase()}`)
-    expect(Math.abs(out.duration - 2), `${format}: ${out.duration} s`).toBeLessThan(0.15)
+    expect(Math.abs(out.duration - 2), format).toBeLessThan(0.15)
     if (head) expect(out.head).toBe(head)
     await page.getByRole('button', { name: 'Cambia opzioni' }).click()
   }

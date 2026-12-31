@@ -1,6 +1,6 @@
 // Funzioni comuni per video (e più avanti audio) con Mediabunny. Nelle pagine va importato solo con import().
 import {
-  ALL_FORMATS, BlobSource, BufferTarget, canEncodeAudio, Conversion, FlacOutputFormat, getFirstEncodableVideoCodec, Input, MkvOutputFormat, MovOutputFormat, Mp3OutputFormat, Mp4OutputFormat,
+  ALL_FORMATS, BlobSource, BufferTarget, Conversion, FlacOutputFormat, getFirstEncodableVideoCodec, Input, MkvOutputFormat, MovOutputFormat, Mp3OutputFormat, Mp4OutputFormat,
   OggOutputFormat, Output, StreamTarget, WavOutputFormat, WebMOutputFormat,
   type ConversionAudioOptions, type ConversionVideoOptions,
 } from 'mediabunny'
@@ -26,10 +26,14 @@ export type MediaFormat = keyof typeof videoOutputs
 export type AudioFormat = keyof typeof audioOutputs
 export const mediaFormats = Object.keys(videoOutputs) as MediaFormat[]
 
-// i codificatori che il browser non ha, caricati solo quando servono: LAME (LGPL) e libFLAC restano in file separati
+// MP3 e FLAC sempre con i nostri codificatori, anche se il browser dice di averli: quelli di WebKit per Linux
+// tagliano la fine degli MP3 e fanno fallire i FLAC. Caricati solo quando servono: LAME (LGPL) e libFLAC restano in file separati
+const added = new Set<string>()
 async function addEncoder(format: string) {
-  if (format === 'mp3' && !(await canEncodeAudio('mp3'))) (await import('@mediabunny/mp3-encoder')).registerMp3Encoder()
-  if (format === 'flac' && !(await canEncodeAudio('flac'))) (await import('@mediabunny/flac-encoder')).registerFlacEncoder()
+  if (added.has(format)) return
+  if (format === 'mp3') (await import('@mediabunny/mp3-encoder')).registerMp3Encoder()
+  if (format === 'flac') (await import('@mediabunny/flac-encoder')).registerFlacEncoder()
+  added.add(format)
 }
 
 const open = (file: File) => new Input({ source: new BlobSource(file), formats: ALL_FORMATS })

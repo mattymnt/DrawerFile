@@ -8,6 +8,7 @@ export const tools: ToolMeta[] = await Promise.all(
 
 /** A test file the tool accepts. */
 export function sampleFor({ id, accept }: ToolMeta): string {
+  if (id === 'pdf-images') return 'tests/fixtures/pdf/images.pdf' // the plain one has no images
   const found = [['.pdf', 'pagina.pdf'], ['.mp4', 'video.mp4'], ['.wav', 'tono.wav'], ['.png', 'trasparente.png'], ['.heic', 'rosso.heic']].find(([ext]) => accept.includes(ext))
   if (!found) throw new Error(`No test file for ${id}: add one in tests/fixtures`)
   return `tests/fixtures/${found[1]}`

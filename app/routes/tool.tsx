@@ -6,6 +6,7 @@ import { Compare } from '../components/Compare'
 import { DropZone } from '../components/DropZone'
 import { Page } from '../components/Layout'
 import { Picture, Preview } from '../components/Preview'
+import { pageUrl } from '../core/site'
 import { assetSize, isCached } from '../core/assets'
 import { formatSize, uniqueNames, zipFiles } from '../core/download'
 import { langFromPath, t, type MessageKey } from '../core/i18n'
@@ -22,7 +23,7 @@ export const meta: MetaFunction = ({ location, params }) => {
   return [
     { title: tool.text[lang].title },
     { name: 'description', content: tool.text[lang].description },
-    ...(['it', 'en'] as const).map((l) => ({ tagName: 'link', rel: 'alternate', hrefLang: l, href: `/${l}/${tool.text[l].slug}` })),
+    ...(['it', 'en'] as const).map((l) => ({ tagName: 'link', rel: 'alternate', hrefLang: l, href: pageUrl(`/${l}/${tool.text[l].slug}`) })),
   ]
 }
 

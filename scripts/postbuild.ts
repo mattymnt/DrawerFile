@@ -2,6 +2,7 @@
 import { createHash } from 'node:crypto'
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
+import { SITE } from '../app/core/site.ts'
 
 export const MAX_BYTES = 26_214_400 // Cloudflare Pages per-file limit
 
@@ -59,7 +60,6 @@ export function splitParts(file: Buffer) {
 export const assetManifest = () => Object.fromEntries(Object.entries(BIG_FILES).map(([id, path]) =>
   [id, splitParts(readFileSync(path)).map(({ sha256, size }) => ({ sha256, size }))]))
 
-const SITE = 'https://drawerfile.pages.dev'
 /** The prerendered /it and /en pages, with the trailing slash as Cloudflare serves them. */
 export function sitemap(paths: string[]) {
   const urls = paths.filter((p) => /^\/(it|en)\/(.*\/)?index\.html$/.test(p)).sort()

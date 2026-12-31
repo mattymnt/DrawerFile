@@ -1,5 +1,6 @@
 import { useLocation, type MetaFunction } from 'react-router'
 import { Page } from '../components/Layout'
+import { pageUrl } from '../core/site'
 import { langFromPath, langs, privacyPath } from '../core/i18n'
 
 const email = 'drawerfile.handwoven114@slmails.com'
@@ -36,7 +37,7 @@ export const meta: MetaFunction = ({ location }) => {
   return [
     { title: `${title} - DrawerFile` },
     { name: 'description', content: description },
-    ...langs.map((l) => ({ tagName: 'link', rel: 'alternate', hrefLang: l, href: privacyPath(l) })),
+    ...langs.map((l) => ({ tagName: 'link', rel: 'alternate', hrefLang: l, href: pageUrl(privacyPath(l)) })),
   ]
 }
 

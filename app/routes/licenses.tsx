@@ -1,5 +1,6 @@
 import { useLocation, type MetaFunction } from 'react-router'
 import { Page } from '../components/Layout'
+import { pageUrl } from '../core/site'
 import { langFromPath, langs, licensesPath, t } from '../core/i18n'
 
 /** Written by vite.config.ts from package-lock.json. */
@@ -31,7 +32,7 @@ export const meta: MetaFunction = ({ location }) => {
   return [
     { title: `${t(lang, 'licenses')} - DrawerFile` },
     { name: 'description', content: content[lang].description },
-    ...langs.map((l) => ({ tagName: 'link', rel: 'alternate', hrefLang: l, href: licensesPath(l) })),
+    ...langs.map((l) => ({ tagName: 'link', rel: 'alternate', hrefLang: l, href: pageUrl(licensesPath(l)) })),
   ]
 }
 

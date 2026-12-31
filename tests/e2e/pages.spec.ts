@@ -19,8 +19,8 @@ for (const p of pages) {
     await expect(page).toHaveTitle(p.title)
     await expect(page.locator('h1')).toHaveCount(1)
     await expect(page.locator('meta[name=description]')).toHaveAttribute('content', /.{20,}/)
-    await expect(page.locator('link[hreflang=it]')).toHaveAttribute('href', '/it/')
-    await expect(page.locator('link[hreflang=en]')).toHaveAttribute('href', '/en/')
+    await expect(page.locator('link[hreflang=it]')).toHaveAttribute('href', 'https://drawerfile.pages.dev/it/')
+    await expect(page.locator('link[hreflang=en]')).toHaveAttribute('href', 'https://drawerfile.pages.dev/en/')
     expect(errors).toEqual([])
   })
 }

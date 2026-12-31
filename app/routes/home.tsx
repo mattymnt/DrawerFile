@@ -5,6 +5,7 @@ import { Link, useLocation, type MetaFunction } from 'react-router'
 import { DropZone } from '../components/DropZone'
 import { Page } from '../components/Layout'
 import { Preview } from '../components/Preview'
+import { pageUrl } from '../core/site'
 import { langFromPath, langs, t } from '../core/i18n'
 import { searchTools, tools, toolsForFiles } from '../core/registry'
 import { getPendingFiles, setPendingFiles } from '../core/session'
@@ -15,7 +16,7 @@ export const meta: MetaFunction = ({ location }) => {
   return [
     { title: t(lang, 'tagline') },
     { name: 'description', content: t(lang, 'intro') },
-    ...langs.map((l) => ({ tagName: 'link', rel: 'alternate', hrefLang: l, href: `/${l}/` })),
+    ...langs.map((l) => ({ tagName: 'link', rel: 'alternate', hrefLang: l, href: pageUrl(`/${l}/`) })),
   ]
 }
 

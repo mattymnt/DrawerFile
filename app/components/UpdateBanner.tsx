@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useLocation } from 'react-router'
 import { langFromPath, t } from '../core/i18n'
 
-/** Registra il service worker e avvisa quando è pronta una nuova versione. Non ricarica mai da solo. */
+/** Registers the service worker and tells when a new version is ready. Never reloads by itself. */
 export function UpdateBanner() {
   const lang = langFromPath(useLocation().pathname)
   const [registration, setRegistration] = useState<ServiceWorkerRegistration>()
@@ -10,15 +10,15 @@ export function UpdateBanner() {
   useEffect(() => {
     if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return
     navigator.serviceWorker.register('/sw.js').then((reg) => {
-      // senza un controller è la prima visita: non c'è niente da aggiornare
+      // no controller means first visit: nothing to update
       const check = () => { if (reg.waiting && navigator.serviceWorker.controller) setRegistration(reg) }
       check()
       reg.addEventListener('updatefound', () => reg.installing?.addEventListener('statechange', check))
-    }).catch(console.warn) // il sito funziona lo stesso, solo con la rete
+    }).catch(console.warn) // the site works anyway, only with the network
   }, [])
 
   const update = () => {
-    // già attivata da un'altra scheda: basta ricaricare
+    // already activated by another tab: a reload is enough
     if (!registration?.waiting) return location.reload()
     navigator.serviceWorker.addEventListener('controllerchange', () => location.reload(), { once: true })
     registration.waiting.postMessage('update')

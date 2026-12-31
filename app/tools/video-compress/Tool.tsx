@@ -4,7 +4,7 @@ import { useMediaInfo } from '../../components/useMediaInfo'
 import type { Lang } from '../../core/types'
 import { AUDIO_BITRATE, bitrateFor, MIN_VIDEO_BITRATE } from './bitrate'
 
-// targetMB 0 = vale il livello di qualità
+// targetMB 0 = the quality level applies
 export type Options = { level: 'high' | 'balanced' | 'light'; targetMB: number }
 export const defaultOptions: Options = { level: 'balanced', targetMB: 0 }
 

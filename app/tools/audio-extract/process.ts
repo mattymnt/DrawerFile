@@ -2,7 +2,7 @@ import { convertMedia, inspectMedia, type AudioFormat } from '../../core/media'
 import { ToolError, type ProcessFn } from '../../core/types'
 import type { Options } from './Tool'
 
-/** Il contenitore che accoglie la traccia così com'è. */
+/** The container that takes the track as it is. */
 export const containerFor = (codec: string): AudioFormat =>
   codec === 'mp3' || codec === 'flac' ? codec : codec === 'opus' || codec === 'vorbis' ? 'ogg' : codec.startsWith('pcm') ? 'wav' : 'm4a'
 

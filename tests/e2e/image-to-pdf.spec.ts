@@ -17,7 +17,7 @@ async function create(page: Page) {
   return { name: d.suggestedFilename(), bytes, pages: doc.getPages().map((p) => [Math.round(p.getWidth()), Math.round(p.getHeight())]) }
 }
 
-test('più immagini in un PDF, nell’ordine scelto da tastiera', async ({ page }) => {
+test('several images in one PDF, in the order chosen from the keyboard', async ({ page }) => {
   await open(page)
   await page.locator('input[type=file]').setInputFiles(['tests/fixtures/trasparente.png', 'tests/fixtures/ruotata.jpg'])
   await page.locator('label.choice', { hasText: 'Come l’immagine' }).click()
@@ -29,7 +29,7 @@ test('più immagini in un PDF, nell’ordine scelto da tastiera', async ({ page 
   const pdf = await create(page)
   expect(pdf.name).toBe('ruotata.pdf')
   expect(pdf.pages).toHaveLength(2)
-  // la JPG ha l'orientamento EXIF: la pagina ha le misure della foto diritta, e niente EXIF
+  // the JPG has EXIF orientation: the page has the upright photo's size, and no EXIF
   const b64 = (await readFile('tests/fixtures/ruotata.jpg')).toString('base64')
   const upright = await page.evaluate(async (s) => {
     const bmp = await createImageBitmap(new Blob([Uint8Array.from(atob(s), (c) => c.charCodeAt(0))]))
@@ -39,7 +39,7 @@ test('più immagini in un PDF, nell’ordine scelto da tastiera', async ({ page 
   expect(pdf.bytes.includes('Exif')).toBe(false)
 })
 
-test('A4 di partenza, un file rotto si salta; accessibile a 320 px', async ({ page }) => {
+test('A4 by default, a broken file is skipped; accessible at 320 px', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.setViewportSize({ width: 320, height: 700 })
   await open(page)

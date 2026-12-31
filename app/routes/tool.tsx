@@ -29,8 +29,8 @@ export const meta: MetaFunction = ({ location, params }) => {
 const errorText: Partial<Record<ErrorCode, MessageKey>> = {
   unreadable: 'errUnreadable', 'too-large': 'errTooLarge', 'no-space': 'errNoSpace', unsupported: 'errUnsupported', animated: 'errAnimated', encrypted: 'errEncrypted', pages: 'errPages', 'no-audio': 'errNoAudio', 'target-too-small': 'errTarget', download: 'errDownload',
 }
-const CONFIRM_OVER = 10_000_000 // byte
-// chiave legata al file e non al posto: spostandolo, il focus resta sul suo pulsante
+const CONFIRM_OVER = 10_000_000 // bytes
+// key tied to the file, not the position: when moved, focus stays on its button
 const ids = new WeakMap<File, number>()
 let lastId = 0
 const idOf = (file: File) => ids.get(file) ?? (ids.set(file, ++lastId), lastId)
@@ -88,7 +88,7 @@ function Workspace({ tool, lang }: { tool: ToolMeta; lang: Lang }) {
 
   const urls = state.step === 'done' ? [...state.links.map((l) => l.url), ...(state.zip ? [state.zip] : []), ...(state.pair ? [state.pair.before] : [])] : []
   useEffect(() => () => urls.forEach(URL.revokeObjectURL), [urls.join()])
-  // l'elemento con il focus sparisce a ogni passaggio: senza questo la tastiera ripartirebbe da inizio pagina
+  // the focused element disappears at each step: without this the keyboard would restart from the top of the page
   useEffect(() => {
     if (state.step === lastStep.current) return
     lastStep.current = state.step
@@ -102,9 +102,9 @@ function Workspace({ tool, lang }: { tool: ToolMeta; lang: Lang }) {
     setState({ step: 'ready' })
   }
 
-  // il pulsante premuto sparisce: il focus passa all'elenco dei file, o torna alla scelta
+  // the pressed button disappears: focus moves to the file list, or back to the chooser
   const choose = (all: File[]) => {
-    const good = all.filter((f) => accepts(tool, f)) // trascinando, il browser non controlla il tipo
+    const good = all.filter((f) => accepts(tool, f)) // with drag and drop the browser doesn't check the type
     flushSync(() => {
       setRejected(all.filter((f) => !good.includes(f)).map((f) => f.name))
       if (good.length) pick(good)
@@ -125,7 +125,7 @@ function Workspace({ tool, lang }: { tool: ToolMeta; lang: Lang }) {
   }
 
   async function begin() {
-    setState({ step: 'busy', ratio: null }) // subito: un doppio clic non deve avviare due lavori
+    setState({ step: 'busy', ratio: null }) // right away: a double click must not start two jobs
     const cached = await Promise.all((ui.assets ?? []).map(isCached))
     const size = (ui.assets ?? []).reduce((sum, id, i) => sum + (cached[i] ? 0 : assetSize(id)), 0)
     if (size > CONFIRM_OVER) setState({ step: 'confirm', size })
@@ -140,16 +140,16 @@ function Workspace({ tool, lang }: { tool: ToolMeta; lang: Lang }) {
         signal: controller.signal,
         onProgress: (p) => setState({ step: 'busy', ratio: p.ratio }),
       })
-      // i risultati sono nello stesso ordine dei file scelti
+      // results are in the same order as the chosen files
       const out = results.flatMap((r, i) => ('error' in r ? [] : [{ ...r, source: files[i] }]))
       const failed = results.filter((r) => 'error' in r)
       const names = uniqueNames(out.map((f) => f.name))
       const links = out.map((f, i) => ({ name: names[i], size: f.blob.size, url: URL.createObjectURL(f.blob), note: f.note }))
-      // se la memoria non basta per lo ZIP, i singoli file restano da scaricare
+      // if there isn't enough memory for the ZIP, the single files can still be downloaded
       const zip = out.length > 1
         ? await zipFiles(out).then((blob) => URL.createObjectURL(blob), (error) => void console.error(error))
         : undefined
-      // shortcut: confronto solo sul primo file cambiato; un selettore se servirà vederli tutti
+      // shortcut: comparison only on the first changed file; a selector if seeing all of them is needed
       const i = ui.compare ? out.findIndex((f) => !f.note || f.note === 'overTarget') : -1
       const pair = i < 0 ? undefined : { before: URL.createObjectURL(out[i].source), after: links[i].url, name: links[i].name }
       const made = out.map((f, i) => new File([f.blob], names[i], { type: f.blob.type }))
@@ -160,7 +160,7 @@ function Workspace({ tool, lang }: { tool: ToolMeta; lang: Lang }) {
   }
 
   const pair = state.step === 'done' ? state.pair : undefined
-  // strumenti a cui passare il risultato senza sceglierlo di nuovo
+  // tools the result can be passed to without choosing it again
   const next = state.step === 'done' ? toolsForFiles(state.files, tools).filter((other) => other.id !== tool.id) : []
   const large = 'h-56 w-full'
   return (
@@ -177,7 +177,7 @@ function Workspace({ tool, lang }: { tool: ToolMeta; lang: Lang }) {
           ) : (
             <div className={`grid gap-6 ${ui.ownPreview ? '' : 'md:grid-cols-2'}`}>
               <div className="min-w-0">
-                {/* con un solo file il confronto mostra già il prima e il dopo */}
+                {/* with a single file the comparison already shows before and after */}
                 {files.length === 1 && !pair && !ui.ownPreview && <div className="mb-2"><Preview file={files[0]} heic alt={`${t(lang, 'preview')} ${files[0].name}`} className={large} /></div>}
                 <ul ref={list} tabIndex={-1} aria-label={t(lang, 'chosenFiles')} className="grid gap-2">
                   {files.map((f, i) => (
@@ -187,7 +187,7 @@ function Workspace({ tool, lang }: { tool: ToolMeta; lang: Lang }) {
                       <span className="tabular-nums text-(--muted)">{formatSize(f.size, lang)}</span>
                       {ui.reorder && files.length > 1 && state.step === 'ready' && (
                         <span className="ml-auto flex gap-1">
-                          {/* aria-disabled e non disabled: agli estremi il focus non deve sparire */}
+                          {/* aria-disabled and not disabled: at the ends focus must not disappear */}
                           <button type="button" className="btn px-0 min-w-11 aria-disabled:opacity-40" aria-disabled={i === 0} aria-label={`${t(lang, 'moveUp')}: ${f.name}`} onClick={() => move(i, i - 1)}><ArrowUp size={18} aria-hidden /></button>
                           <button type="button" className="btn px-0 min-w-11 aria-disabled:opacity-40" aria-disabled={i === files.length - 1} aria-label={`${t(lang, 'moveDown')}: ${f.name}`} onClick={() => move(i, i + 1)}><ArrowDown size={18} aria-hidden /></button>
                         </span>

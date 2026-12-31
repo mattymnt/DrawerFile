@@ -18,7 +18,7 @@ const process: ProcessFn<Options> = async ([file], { level, targetMB }, onProgre
   let bitrate = bitrateFor(max, duration, hasAudio ? AUDIO_BITRATE : 0)
   if (bitrate < MIN_VIDEO_BITRATE) throw new ToolError('target-too-small', file.name)
   let out = await encode(bitrate)
-  // i codificatori non rispettano il bitrate al byte: un secondo giro corretto
+  // encoders don't hit the bitrate to the byte: a corrected second pass
   if (out.blob.size > max) {
     bitrate = Math.floor(bitrate * (max / out.blob.size) * 0.9)
     out = await encode(bitrate)

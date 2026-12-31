@@ -15,7 +15,7 @@ export function serveTools(loaders: Loaders): void {
     try {
       if (data.tab) setTab(data.tab)
       const load = loaders[data.id]
-      if (!load) throw new Error(`Tool sconosciuto: ${data.id}`)
+      if (!load) throw new Error(`Unknown tool: ${data.id}`)
       const process = await load()
       send({ type: 'done', files: await process(data.files, data.options, (progress) => send({ type: 'progress', progress })) })
     } catch (error) {

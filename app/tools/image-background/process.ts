@@ -6,14 +6,14 @@ import { decodeImage, isAnimated } from '../../core/image'
 import { ToolError, type ProcessFn } from '../../core/types'
 import type { Options } from './Tool'
 
-const SIZE = 320 // ingresso di U²-Netp
+const SIZE = 320 // U²-Netp input
 const MEAN = [0.485, 0.456, 0.406]
 const STD = [0.229, 0.224, 0.225]
-// sotto LOW è sfondo, sopra HIGH soggetto: taglia aloni e bordi sfumati
+// below LOW is background, above HIGH subject: cuts halos and soft edges
 const LOW = 0.4 * 255
 const HIGH = 0.8 * 255
 
-/** Stessa preparazione di rembg: diviso per il massimo, poi normalizzato, un piano per colore. */
+/** Same preparation as rembg: divided by the maximum, then normalized, one plane per color. */
 async function toTensor(image: ImageData) {
   const bitmap = await createImageBitmap(image, { resizeWidth: SIZE, resizeHeight: SIZE, resizeQuality: 'high' })
   const ctx = new OffscreenCanvas(SIZE, SIZE).getContext('2d')!
@@ -29,7 +29,7 @@ async function toTensor(image: ImageData) {
   return new ort.Tensor('float32', input, [1, 3, SIZE, SIZE])
 }
 
-/** La previsione diventa la trasparenza di una maschera, stirata tra il suo minimo e massimo. */
+/** The prediction becomes the alpha of a mask, stretched between its minimum and maximum. */
 function toMask(prediction: Float32Array) {
   let min = Infinity
   let max = -Infinity
@@ -41,13 +41,13 @@ function toMask(prediction: Float32Array) {
   return canvas
 }
 
-/** Maschera alla misura della foto, con i bordi resi più netti: va fatto dopo l'ingrandimento. */
+/** Mask at the photo's size, with sharper edges: must be done after upscaling. */
 function sharpMask(small: OffscreenCanvas, width: number, height: number) {
   const ctx = new OffscreenCanvas(width, height).getContext('2d', { willReadFrequently: true })!
   ctx.imageSmoothingQuality = 'high'
   ctx.drawImage(small, 0, 0, width, height)
   const mask = ctx.getImageData(0, 0, width, height)
-  // l'array tiene il risultato tra 0 e 255
+  // the array keeps the result between 0 and 255
   for (let i = 3; i < mask.data.length; i += 4) mask.data[i] = ((mask.data[i] - LOW) * 255) / (HIGH - LOW)
   ctx.putImageData(mask, 0, 0)
   return ctx.canvas
@@ -58,7 +58,7 @@ async function cutOut(session: ort.InferenceSession, image: ImageData, color: st
   const canvas = new OffscreenCanvas(image.width, image.height)
   const ctx = canvas.getContext('2d')!
   ctx.putImageData(image, 0, 0)
-  // moltiplica per la maschera: la trasparenza che c'era già resta
+  // multiply by the mask: existing transparency stays
   ctx.globalCompositeOperation = 'destination-in'
   const mask = toMask(output[session.outputNames[0]].data as Float32Array)
   ctx.drawImage(sharpMask(mask, image.width, image.height), 0, 0)
@@ -72,7 +72,7 @@ async function cutOut(session: ort.InferenceSession, image: ImageData, color: st
 
 const process: ProcessFn<Options> = async (files, { color }, onProgress) => {
   ort.env.wasm.wasmBinary = await loadAsset('ort-wasm', onProgress)
-  // shortcut: un solo thread; più thread vogliono un worker servito a parte, da fare se i tempi pesano
+  // shortcut: a single thread; more threads need a separately served worker, to do if timing matters
   ort.env.wasm.numThreads = 1
   const session = await ort.InferenceSession.create(await loadAsset('u2netp', onProgress))
   return eachFile(files, onProgress, async (file) => {

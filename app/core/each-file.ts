@@ -1,6 +1,6 @@
 import { ToolError, type FileResult, type OnProgress, type OutputFile } from './types'
 
-/** Elabora i file uno alla volta. Quelli che falliscono restano segnati al loro posto; se falliscono tutti, errore. */
+/** Processes files one at a time. Failed ones are marked in place; if all fail, error. */
 export async function eachFile(files: File[], onProgress: OnProgress, work: (file: File) => Promise<OutputFile>): Promise<FileResult[]> {
   const out: FileResult[] = []
   for (const [i, file] of files.entries()) {

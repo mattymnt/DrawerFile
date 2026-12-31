@@ -1,6 +1,6 @@
 import type { Lang } from '../../core/types'
 
-// color '' = trasparente
+// color '' = transparent
 export type Options = { color: string }
 export const defaultOptions: Options = { color: '' }
 export const assets = ['ort-wasm', 'u2netp']

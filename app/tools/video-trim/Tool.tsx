@@ -3,7 +3,7 @@ import { useMediaInfo } from '../../components/useMediaInfo'
 import type { Lang } from '../../core/types'
 import { clampTrim, MIN } from './trim'
 
-export type Options = { start: number; end: number | null } // end null = fino alla fine
+export type Options = { start: number; end: number | null } // end null = to the end
 export const defaultOptions: Options = { start: 0, end: null }
 export const ownPreview = true
 
@@ -13,13 +13,13 @@ const text = {
 }
 const round = (v: number) => Math.round(v * 10) / 10
 
-/** `max`: con la fine non ancora scelta, il pezzo dura al più questi secondi. */
+/** `max`: with the end not chosen yet, the clip lasts at most this many seconds. */
 export default function ToolOptions({ files, value, onChange, lang, max = Infinity }: { files: File[]; value: Options; onChange(v: Options): void; lang: Lang; max?: number }) {
   const t = text[lang]
   const info = useMediaInfo(files[0])
   const video = useRef<HTMLVideoElement>(null)
   const [src, setSrc] = useState('')
-  // cifre in corso di scrittura: correggerle a ogni tasto impedirebbe di scrivere "12" con l'inizio a 5
+  // digits being typed: correcting them on each key would prevent typing "12" with the start at 5
   const [draft, setDraft] = useState<{ side: 'start' | 'end'; text: string }>()
   useEffect(() => {
     const url = URL.createObjectURL(files[0])
@@ -30,7 +30,7 @@ export default function ToolOptions({ files, value, onChange, lang, max = Infini
   const end = value.end ?? Math.min(duration, value.start + max)
 
   const set = (side: 'start' | 'end', v: number) => {
-    // spostando l'inizio, una fine non scelta lo segue
+    // moving the start, an unchosen end follows it
     const follow = side === 'start' && value.end === null && max < Infinity
     const next = clampTrim({ start: value.start, end: follow ? duration : end }, side, v, duration)
     onChange(follow ? { start: next.start, end: null } : next)
@@ -60,7 +60,7 @@ export default function ToolOptions({ files, value, onChange, lang, max = Infini
 
   return (
     <>
-      {/* senza sottotitoli: è il video dell'utente */}
+      {/* no captions: it is the user's video */}
       <video ref={video} src={src || undefined} controls playsInline preload="metadata" aria-label={t.video} className="mx-auto max-h-[50vh] max-w-full rounded-xl" />
       {info ? (
         <>

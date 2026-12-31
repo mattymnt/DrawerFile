@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { runTool } from '../core/runner'
 import { defaultOptions, type Options } from '../tools/image-resize/Tool'
 
-/** Riquadro di misura fissa, così la pagina non salta. src assente = in arrivo, vuoto = niente anteprima. */
+/** Fixed-size box, so the page doesn't jump. Missing src = loading, empty = no preview. */
 export function Picture({ src, alt = '', className }: { src?: string; alt?: string; className: string }) {
   const [broken, setBroken] = useState<string>()
   return (
@@ -17,12 +17,12 @@ export function Picture({ src, alt = '', className }: { src?: string; alt?: stri
 
 const small: Options = { ...defaultOptions, mode: 'pixels', width: 640, height: 640 }
 
-/** Anteprima di un file scelto. Quasi nessun browser mostra gli HEIC: con `heic` se ne crea una copia piccola. */
+/** Preview of a chosen file. Almost no browser shows HEIC: with `heic` a small copy is made. */
 export function Preview({ file, heic, ...box }: { file: File; heic?: boolean; alt?: string; className: string }) {
   return <Picture src={usePreviewSrc(file, heic)} {...box} />
 }
 
-/** URL da mostrare: undefined = in arrivo, vuoto = niente anteprima. */
+/** URL to show: undefined = loading, empty = no preview. */
 export function usePreviewSrc(file: File, heic?: boolean) {
   const [src, setSrc] = useState<string>()
   useEffect(() => {

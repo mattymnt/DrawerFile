@@ -12,13 +12,13 @@ const run = (page: Page) => page.getByRole('button', { name: 'Crea immagini' }).
 
 async function threePages() {
   const doc = await PDFDocument.create()
-  // Helvetica non incorporata: la pagina deve usare il font del dispositivo
+  // Helvetica not embedded: the page must use the device font
   const font = await doc.embedFont(StandardFonts.Helvetica)
   for (const n of [1, 2, 3]) doc.addPage([200, 100]).drawText(`Pagina ${n}`, { x: 10, y: 40, size: 30, font })
   return Buffer.from(await doc.save())
 }
 
-test('solo le pagine scelte, con il testo, in JPG e ZIP; accessibile a 320 px', async ({ page }) => {
+test('only the chosen pages, with text, as JPG and ZIP; accessible at 320 px', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.setViewportSize({ width: 320, height: 700 })
   await open(page)
@@ -41,14 +41,14 @@ test('solo le pagine scelte, con il testo, in JPG e ZIP; accessibile a 320 px', 
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
 })
 
-test('pagine sbagliate e PDF con password: messaggi specifici', async ({ page }) => {
+test('wrong pages and password PDF: specific messages', async ({ page }) => {
   await open(page)
   await choose(page, await threePages())
   await page.getByLabel('Pagine').fill('7')
   await run(page)
   await expect(page.getByRole('alert')).toContainText('pagine')
   await page.getByRole('button', { name: 'Togli tutto' }).click()
-  // chiavi a caso: nessuna password vuota le apre
+  // random keys: no empty password opens them
   const key = '<' + 'ab'.repeat(32) + '>'
   await choose(page, Buffer.from(
     '%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[]/Count 0>>endobj\n' +

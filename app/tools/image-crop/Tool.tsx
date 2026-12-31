@@ -5,7 +5,7 @@ import { usePreviewSrc } from '../../components/Preview'
 import type { Lang } from '../../core/types'
 import { drawTurned, formats, initialBox, lockOf, MIN, move, resize, setSize, type Box, type Corner, type Format } from './crop'
 
-export type Options = { turns: number; format: Format; box: Box | null } // box null = quello iniziale del formato
+export type Options = { turns: number; format: Format; box: Box | null } // box null = the format's initial one
 export const defaultOptions: Options = { turns: 0, format: 'free', box: null }
 export const ownPreview = true
 

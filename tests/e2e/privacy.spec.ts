@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type BrowserContext, type Page } from '@playwright/test'
 import { sampleFor, tools } from './samples'
 
-/** Richieste vietate e violazioni CSP di pagina, worker e service worker. */
+/** Forbidden requests and CSP violations of page, worker and service worker. */
 async function watch(context: BrowserContext, page: Page, baseURL: string) {
   const problems: string[] = []
   context.on('request', (r) => {
@@ -30,29 +30,29 @@ async function run(page: Page, slug: string, action: string, file: string, forma
 }
 
 for (const tool of tools) {
-  test(`${tool.id}: nessun invio e nessuna violazione`, async ({ context, page, baseURL }) => {
+  test(`${tool.id}: nothing sent and no violations`, async ({ context, page, baseURL }) => {
     const problems = await watch(context, page, baseURL!)
     await run(page, tool.text.it.slug, tool.text.it.action, sampleFor(tool))
     expect(problems).toEqual([])
   })
 }
 for (const format of ['WebP', 'AVIF']) {
-  test(`HEIC in ${format}: i motori rispettano la CSP`, async ({ context, page, baseURL }) => {
+  test(`HEIC to ${format}: engines respect the CSP`, async ({ context, page, baseURL }) => {
     const problems = await watch(context, page, baseURL!)
     await run(page, 'converti-immagine', 'Converti', 'tests/fixtures/rosso.heic', format)
     expect(problems).toEqual([])
   })
 }
 
-test('WAV in FLAC: il codificatore rispetta la CSP', async ({ context, page, baseURL }) => {
+test('WAV to FLAC: the encoder respects the CSP', async ({ context, page, baseURL }) => {
   const problems = await watch(context, page, baseURL!)
   await run(page, 'converti-audio', 'Converti', 'tests/fixtures/tono.wav', 'FLAC')
   expect(problems).toEqual([])
 })
 
-test('la CSP blocca davvero altri siti, nella pagina e nel worker', async ({ page, request }) => {
+test('the CSP really blocks other sites, in the page and in the worker', async ({ page, request }) => {
   await page.goto('/it/')
-  expect(await page.evaluate(() => fetch('https://example.com').then(() => 'passa', () => 'bloccata'))).toBe('bloccata')
+  expect(await page.evaluate(() => fetch('https://example.com').then(() => 'passed', () => 'blocked'))).toBe('blocked')
   const blocked = await page.evaluate(() => new Promise<string>((resolve) => {
     addEventListener('securitypolicyviolation', (e) => resolve(e.effectiveDirective))
     new Image().src = 'https://example.com/x.png'
@@ -68,7 +68,7 @@ test('la CSP blocca davvero altri siti, nella pagina e nel worker', async ({ pag
 })
 
 for (const path of ['/it/privacy/', '/en/privacy/', '/it/licenze/', '/en/licenses/']) {
-  test(`${path}: accessibile e senza errori, anche a 320 px`, async ({ page }) => {
+  test(`${path}: accessible and without errors, also at 320 px`, async ({ page }) => {
     const errors: string[] = []
     page.on('pageerror', (e) => errors.push(e.message))
     page.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
@@ -82,12 +82,12 @@ for (const path of ['/it/privacy/', '/en/privacy/', '/it/licenze/', '/en/license
   })
 }
 
-test('i testi delle licenze comprendono i codec compilati', async ({ request }) => {
+test('license texts include the compiled codecs', async ({ request }) => {
   const text = await (await request.get('/licenses.txt')).text()
   for (const owner of ['Copyright (c) 2010, Google Inc.', 'Joshua Holmer', 'Joe Drago', 'Alliance for Open Media']) expect(text).toContain(owner)
 })
 
-test('un indirizzo sbagliato risponde 404 con la pagina giusta', async ({ page }) => {
+test('a wrong address answers 404 with the right page', async ({ page }) => {
   expect((await page.goto('/it/non-esiste'))!.status()).toBe(404)
   await expect(page.getByRole('heading', { name: 'Questa pagina non esiste' })).toBeVisible()
 })

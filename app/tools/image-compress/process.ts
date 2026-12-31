@@ -3,7 +3,7 @@ import { decodeImage, encodeImage, isAnimated, sniffImage } from '../../core/ima
 import { ToolError, type ProcessFn } from '../../core/types'
 import type { Options } from './Tool'
 
-/** La qualità più alta che sta in `max` byte; se nessuna ci sta, il risultato a qualità minima. */
+/** The highest quality that fits in `max` bytes; if none fits, the result at minimum quality. */
 async function fit(encode: (quality: number) => Promise<Blob>, max: number): Promise<Blob> {
   let low = 1
   let high = 95
@@ -21,11 +21,11 @@ async function fit(encode: (quality: number) => Promise<Blob>, max: number): Pro
 const process: ProcessFn<Options> = (files, { quality, maxKB }, onProgress) =>
   eachFile(files, onProgress, async (file) => {
     const format = await sniffImage(file)
-    // i PNG animati passano: oxipng conserva i fotogrammi
+    // animated PNGs pass: oxipng keeps the frames
     if (format !== 'png' && (await isAnimated(file))) throw new ToolError('animated')
-    const image = await decodeImage(file) // anche per i PNG: scarta file rotti e troppo grandi
+    const image = await decodeImage(file) // for PNGs too: rejects broken and too large files
     const max = maxKB ? maxKB * 1000 : Infinity
-    // ci sta già: l'originale è la qualità più alta possibile
+    // already fits: the original is the highest possible quality
     if (maxKB && file.size <= max) return { name: file.name, blob: file, note: 'alreadyOptimized' }
     let blob: Blob
     if (format === 'png') {

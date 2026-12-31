@@ -1,21 +1,21 @@
 # DrawerFile
 
-Strumenti gratuiti per immagini, video, audio e PDF. Tutto gira nel browser: i file non lasciano il dispositivo.
+Free tools for images, video, audio and PDF. Everything runs in the browser: files never leave the device.
 
-**Il sito:** https://drawerfile.pages.dev
+**The site:** https://drawerfile.pages.dev (Italian and English)
 
 ```bash
 npm install
 npm run dev
 ```
 
-Serve la versione di Node scritta in `.node-version`. Verifiche: `npm run typecheck && npm test && npm run build && npm run test:e2e` (in locale le prove usano Edge). "Rimuovi sfondo" funziona solo nella build, non con `npm run dev`.
+You need the Node version written in `.node-version`. Checks: `npm run typecheck && npm test && npm run build && npm run test:e2e` (locally the tests use Edge). "Remove background" works only in the build, not with `npm run dev`.
 
-## Aggiungi un tool
+## Add a tool
 
-Un tool è una cartella in `app/tools/<id>/` con tre file. Home, ricerca, pagine in italiano e inglese e prove automatiche lo trovano da sole: non c'è nessun elenco da aggiornare. Esempio completo, un tool che mette le foto in bianco e nero (`<id>` = `image-grayscale`):
+A tool is a folder in `app/tools/<id>/` with three files. Home, search, the Italian and English pages and the automated tests find it by themselves: there is no list to update. Full example, a tool that turns photos black and white (`<id>` = `image-grayscale`):
 
-**1. `meta.ts`**: nome, testi e formati accettati. `id` è uguale al nome della cartella, gli `slug` sono unici per lingua, `category` è `image`, `video`, `audio` o `pdf`.
+**1. `meta.ts`**: name, texts and accepted formats. `id` equals the folder name, `slug`s are unique per language, `category` is `image`, `video`, `audio` or `pdf`.
 
 ```ts
 import type { ToolMeta } from '../../core/types'
@@ -23,8 +23,8 @@ import type { ToolMeta } from '../../core/types'
 const meta: ToolMeta = {
   id: 'image-grayscale',
   category: 'image',
-  accept: ['.jpg', '.jpeg', '.png', '.webp'], // minuscole, con il punto
-  multiple: true, // più file insieme
+  accept: ['.jpg', '.jpeg', '.png', '.webp'], // lowercase, with the dot
+  multiple: true, // several files at once
   text: {
     it: {
       slug: 'immagine-bianco-e-nero',
@@ -49,7 +49,7 @@ const meta: ToolMeta = {
 export default meta
 ```
 
-**2. `Tool.tsx`**: le opzioni. La scelta dei file, l'avanzamento, gli errori e il download sono già nella pagina comune. Per le scelte singole c'è `app/components/Choices.tsx`, per i numeri `NumberInput.tsx`. Le esportazioni facoltative (`compare`, `reorder`, `ownPreview`, `assets`) sono spiegate in `app/core/tool-ui.ts`.
+**2. `Tool.tsx`**: the options. File choice, progress, errors and download are already in the shared page. For single choices there is `app/components/Choices.tsx`, for numbers `NumberInput.tsx`. The optional exports (`compare`, `reorder`, `ownPreview`, `assets`) are explained in `app/core/tool-ui.ts`.
 
 ```tsx
 import { Choices } from '../../components/Choices'
@@ -69,7 +69,7 @@ export default function ToolOptions({ value, onChange, lang }: { files: File[]; 
 }
 ```
 
-**3. `process.ts`**: il lavoro sui file. Gira in un worker, quindi niente `document` né `window`. `eachFile` elabora un file alla volta e segnala quelli che falliscono senza fermare gli altri. Per un errore previsto lancia `new ToolError('unreadable')`: i codici stanno in `app/core/types.ts`, i messaggi in `app/core/i18n.ts` e `app/routes/tool.tsx`.
+**3. `process.ts`**: the work on the files. It runs in a worker, so no `document` or `window`. `eachFile` processes one file at a time and reports those that fail without stopping the others. For an expected error throw `new ToolError('unreadable')`: the codes are in `app/core/types.ts`, the messages in `app/core/i18n.ts` and `app/routes/tool.tsx`.
 
 ```ts
 import { renameTo } from '../../core/download'
@@ -90,13 +90,13 @@ const process: ProcessFn<Options> = (files, { quality }, onProgress) =>
 export default process
 ```
 
-**4. Prova.** Le verifiche qui sopra controllano già ogni tool: nessun file inviato, uso completo da tastiera, accessibilità, larghezza a zoom 200%. Se accetta solo formati nuovi, aggiungi un file piccolo in `tests/fixtures/` e la sua riga in `tests/e2e/samples.ts`. Per il risultato vero e proprio scrivi una prova in `tests/e2e/`, come `image-resize.spec.ts`.
+**4. Test.** The checks above already cover every tool: no file sent, full keyboard use, accessibility, width at 200% zoom. If it accepts only new formats, add a small file in `tests/fixtures/` and its line in `tests/e2e/samples.ts`. For the actual result write a test in `tests/e2e/`, like `image-resize.spec.ts`.
 
-Regole per ogni tool:
-- i file dell'utente non lasciano mai il dispositivo: niente server, CDN o statistiche (la CSP blocca comunque gli altri siti);
-- librerie solo con licenze compatibili con la MIT: con GPL o AGPL la build si ferma;
-- file pubblicati di 25 MiB al massimo: motori e modelli più grandi vanno in `BIG_FILES` (`scripts/postbuild.ts`) e si leggono con `loadAsset` (`app/core/assets.ts`).
+Rules for every tool:
+- the user's files never leave the device: no server, CDN or analytics (the CSP blocks other sites anyway);
+- only libraries with licenses compatible with MIT: with GPL or AGPL the build stops;
+- published files of 25 MiB at most: larger engines and models go in `BIG_FILES` (`scripts/postbuild.ts`) and are read with `loadAsset` (`app/core/assets.ts`).
 
-## Licenza
+## License
 
-MIT. I componenti di altri autori sono elencati nella pagina Licenze del sito.
+MIT. Third-party components are listed on the site's Licenses page.

@@ -13,7 +13,7 @@ export class ToolError extends Error {
 }
 
 export type Note = 'alreadyOptimized' | 'firstFrame' | 'overTarget'
-/** `from`: byte di partenza, se il file nasce da più di uno */
+/** `from`: starting bytes, if the file comes from more than one */
 export interface OutputFile { name: string; blob: Blob; note?: Note; from?: number }
 export interface FileFailure { name: string; error: ErrorCode }
 export type FileResult = OutputFile | FileFailure
@@ -24,7 +24,7 @@ export interface ToolText {
   slug: string
   title: string
   description: string
-  action: string // testo del pulsante di avvio
+  action: string // text of the start button
   steps: [string, string, string]
   faq: { q: string; a: string }[]
   keywords: string[]
@@ -33,7 +33,7 @@ export interface ToolText {
 export interface ToolMeta {
   id: string
   category: Category
-  accept: string[] // estensioni minuscole con il punto, es. '.heic'
+  accept: string[] // lowercase extensions with the dot, e.g. '.heic'
   multiple: boolean
   text: Record<Lang, ToolText>
 }

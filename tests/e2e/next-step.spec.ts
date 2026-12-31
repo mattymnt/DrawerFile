@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
 
-test('converti → comprimi senza scegliere di nuovo il file', async ({ page }) => {
+test('convert → compress without choosing the file again', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/it/converti-immagine')
   await page.waitForSelector('html[data-ready]')

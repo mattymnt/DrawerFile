@@ -11,7 +11,7 @@ export function uniqueNames(names: string[]): string[] {
     const dot = name.lastIndexOf('.')
     const [base, ext] = dot > 0 ? [name.slice(0, dot), name.slice(dot)] : [name, '']
     let candidate = name
-    // Windows e macOS non distinguono maiuscole e minuscole
+    // Windows and macOS are case-insensitive
     for (let n = 2; used.has(candidate.toLowerCase()); n++) candidate = `${base} (${n})${ext}`
     used.add(candidate.toLowerCase())
     return candidate
@@ -22,7 +22,7 @@ export async function zipFiles(files: OutputFile[]): Promise<Blob> {
   const names = uniqueNames(files.map((f) => f.name))
   const bytes = await Promise.all(files.map(async (f) => new Uint8Array(await f.blob.arrayBuffer())))
   return new Promise((resolve, reject) =>
-    // level 0: immagini e video sono già compressi
+    // level 0: images and videos are already compressed
     zip(Object.fromEntries(names.map((n, i) => [n, bytes[i]])), { level: 0 }, (error, data) =>
       error ? reject(error) : resolve(new Blob([data as Uint8Array<ArrayBuffer>], { type: 'application/zip' })),
     ),

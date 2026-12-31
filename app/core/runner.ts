@@ -7,7 +7,7 @@ type Options = { onProgress: OnProgress; signal: AbortSignal }
 export const runTool = (id: string, files: File[], options: unknown, opts: Options) =>
   runInWorker(new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' }), id, files, options, opts)
 
-// Un worker per operazione: annullare significa terminarlo, anche se è occupato.
+// One worker per operation: cancelling means terminating it, even if it is busy.
 export function runInWorker(worker: Worker, id: string, files: File[], options: unknown, { onProgress, signal }: Options): Promise<FileResult[]> {
   return new Promise((resolve, reject) => {
     const finish = (settle: () => void) => {

@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
 
-/** 600×400: fondo chiaro e un soggetto scuro al centro */
+/** 600×400: light background and a dark subject in the middle */
 const photo = async (page: Page) =>
   Buffer.from(
     await page.evaluate(async () => {
@@ -27,7 +27,7 @@ async function remove(page: Page, color?: string) {
     await page.getByLabel('Scegli il colore').fill(color)
   }
   await page.getByRole('button', { name: 'Rimuovi sfondo', exact: true }).click()
-  // la prima volta si chiede prima di scaricare motore e modello
+  // the first time it asks before downloading engine and model
   await expect(page.getByText(/Da scaricare: 19/)).toBeVisible()
   await page.getByRole('button', { name: 'Scarica e continua' }).click()
   await expect(page.getByRole('heading', { name: 'Fatto' })).toBeVisible({ timeout: 60_000 })
@@ -43,24 +43,24 @@ async function remove(page: Page, color?: string) {
   }, (await readFile((await download.path())!)).toString('base64'))
 }
 
-test('sfondo trasparente: stesse dimensioni, angoli vuoti, soggetto intero', async ({ page }) => {
+test('transparent background: same size, empty corners, whole subject', async ({ page }) => {
   const r = await remove(page)
   expect([r.w, r.h]).toEqual([600, 400])
   expect(r.corner[3]).toBeLessThan(10)
   expect(r.center[3]).toBeGreaterThan(245)
-  // la seconda volta è già salvato: nessuna conferma
+  // the second time it is already saved: no confirmation
   await page.getByRole('button', { name: 'Cambia opzioni' }).click()
   await page.getByRole('button', { name: 'Rimuovi sfondo', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Fatto' })).toBeVisible({ timeout: 60_000 })
 })
 
-test('colore pieno al posto dello sfondo', async ({ page }) => {
+test('solid color in place of the background', async ({ page }) => {
   const r = await remove(page, '#0000ff')
   expect(r.corner).toEqual([0, 0, 255, 255])
   expect(r.center[0]).toBeGreaterThan(100)
 })
 
-test('opzioni accessibili anche a 320 px', async ({ page }) => {
+test('accessible options also at 320 px', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.setViewportSize({ width: 320, height: 700 })
   await page.goto('/it/rimuovi-sfondo/')

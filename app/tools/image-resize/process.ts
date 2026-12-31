@@ -4,7 +4,7 @@ import { checkSize, decodeImage, encodeImage, isAnimated, isHeic, sniffImage } f
 import { ToolError, type ProcessFn } from '../../core/types'
 import type { Options } from './Tool'
 
-/** Misure di uscita. Con il formato pronto è il ritaglio più grande che sta nell'originale. */
+/** Output size. With a preset format it is the largest crop that fits in the original. */
 export function fitSize(w: number, h: number, { mode, width, height, percent, ratio }: Options) {
   let scale = 1
   if (mode === 'percent') scale = percent > 0 ? percent / 100 : 1
@@ -24,7 +24,7 @@ const process: ProcessFn<Options> = (files, options, onProgress) =>
     const image = await decodeImage(file)
     const { width, height } = fitSize(image.width, image.height, options)
     checkSize(width, height)
-    // il ritaglio serve solo al formato pronto: negli altri modi si usa tutta l'immagine
+    // cropping is only for preset formats: other modes use the whole image
     const crop = options.mode === 'ratio' ? { width, height } : image
     const bitmap = await createImageBitmap(
       image,

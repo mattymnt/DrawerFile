@@ -5,7 +5,7 @@ for (const [path, action, download] of [
   ['/it/heic-in-jpg', 'Converti in JPG', /^Scarica/],
   ['/en/heic-to-jpg', 'Convert to JPG', /^Download/],
 ] as const) {
-  test(`${path}: un HEIC diventa un JPG`, async ({ page }) => {
+  test(`${path}: a HEIC becomes a JPG`, async ({ page }) => {
     await page.goto(path)
     await page.waitForSelector('html[data-ready]')
     await expect(page.locator('input[type=file]')).toHaveAttribute('accept', '.heic,.heif')

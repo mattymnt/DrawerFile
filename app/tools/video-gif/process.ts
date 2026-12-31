@@ -14,7 +14,7 @@ const process: ProcessFn<Options> = async ([file], { start, end, width, fps }, o
     if (!(await track.canDecode())) throw new ToolError('unsupported', file.name)
     const first = await track.getFirstTimestamp()
     const stop = Math.min(end ?? start + MAX_DEFAULT, await input.computeDuration())
-    // shortcut: la GIF si costruisce in memoria; con pezzi di molti minuti può non bastare
+    // shortcut: the GIF is built in memory; with clips of many minutes it may not be enough
     const frames = Math.max(1, Math.round((stop - start) * fps))
     const sink = new CanvasSink(track, { width: Math.min(width, await track.getDisplayWidth()), poolSize: 1 })
     const gif = GIFEncoder()

@@ -6,7 +6,7 @@ const open = async (page: Page) => {
   await page.goto('/it/comprimi-immagine')
   await page.waitForSelector('html[data-ready]')
 }
-/** immagine di rumore creata nel browser, così il peso di partenza è noto */
+/** noise image created in the browser, so the starting size is known */
 const noise = async (page: Page, type: string, quality: number) =>
   Buffer.from(
     await page.evaluate(async ([type, quality]) => {
@@ -38,7 +38,7 @@ const size = (page: Page, bytes: Buffer) =>
   }, bytes.toString('base64'))
 
 for (const [ext, type, magic] of [['jpg', 'image/jpeg', '\xff\xd8'], ['png', 'image/png', '\x89PNG']]) {
-  test(`${ext}: più leggero, stesso formato e dimensioni`, async ({ page }) => {
+  test(`${ext}: lighter, same format and size`, async ({ page }) => {
     await open(page)
     const original = await noise(page, type, 1)
     await compress(page, `rumore.${ext}`, original)
@@ -51,8 +51,8 @@ for (const [ext, type, magic] of [['jpg', 'image/jpeg', '\xff\xd8'], ['png', 'im
 }
 
 for (const [ext, file] of [['webp', 'RIFF'], ['avif', '']]) {
-  test(`${ext} resta ${ext}`, async ({ page }) => {
-    // il file di partenza lo crea il convertitore, a qualità massima
+  test(`${ext} stays ${ext}`, async ({ page }) => {
+    // the converter creates the source file, at maximum quality
     await page.goto('/it/converti-immagine')
     await page.waitForSelector('html[data-ready]')
     await page.locator('input[type=file]').setInputFiles({ name: 'r.png', mimeType: 'image/png', buffer: await noise(page, 'image/png', 1) })
@@ -69,7 +69,7 @@ for (const [ext, file] of [['webp', 'RIFF'], ['avif', '']]) {
   })
 }
 
-test('se non si può ridurre resta l’originale, con avviso', async ({ page }) => {
+test('if it cannot be reduced the original stays, with a warning', async ({ page }) => {
   await open(page)
   const original = await noise(page, 'image/jpeg', 0.1)
   await compress(page, 'piccola.jpg', original)
@@ -78,7 +78,7 @@ test('se non si può ridurre resta l’originale, con avviso', async ({ page }) 
   expect((await download(page)).bytes.equals(original)).toBe(true)
 })
 
-test('confronto da tastiera, accessibile anche a 320 px', async ({ page }) => {
+test('comparison from the keyboard, accessible also at 320 px', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.setViewportSize({ width: 320, height: 700 })
   await open(page)
@@ -91,7 +91,7 @@ test('confronto da tastiera, accessibile anche a 320 px', async ({ page }) => {
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
 })
 
-test('le animazioni si rifiutano, i PNG animati restano animati', async ({ page }) => {
+test('animations are rejected, animated PNGs stay animated', async ({ page }) => {
   await open(page)
   await compress(page, 'a.webp', await readFile('tests/fixtures/animata.webp'))
   await expect(page.getByRole('alert')).toContainText('animate')
@@ -100,7 +100,7 @@ test('le animazioni si rifiutano, i PNG animati restano animati', async ({ page 
   expect((await download(page)).bytes.toString('latin1').split('fcTL').length - 1).toBe(3)
 })
 
-test('con un file rotto il confronto usa il file giusto', async ({ page }) => {
+test('with a broken file the comparison uses the right file', async ({ page }) => {
   await open(page)
   await page.locator('input[type=file]').setInputFiles([
     { name: 'finta.png', mimeType: 'image/png', buffer: await readFile('tests/fixtures/finta.png') },
@@ -111,13 +111,13 @@ test('con un file rotto il confronto usa il file giusto', async ({ page }) => {
   await expect.poll(() => before.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(200)
 })
 
-test('un file rotto spiega il problema', async ({ page }) => {
+test('a broken file explains the problem', async ({ page }) => {
   await open(page)
   await compress(page, 'finta.png', await readFile('tests/fixtures/finta.png'))
   await expect(page.getByRole('alert')).toContainText('Non riesco a leggere')
 })
 
-test('con la dimensione massima il risultato ci sta', async ({ page }) => {
+test('with a maximum size the result fits', async ({ page }) => {
   await open(page)
   const original = await noise(page, 'image/jpeg', 1)
   const kb = Math.floor(original.length / 2000)
@@ -126,13 +126,13 @@ test('con la dimensione massima il risultato ci sta', async ({ page }) => {
   await page.getByRole('button', { name: 'Comprimi', exact: true }).click()
   const { bytes } = await download(page)
   expect(bytes.length).toBeLessThanOrEqual(kb * 1000)
-  // la qualità più alta che ci sta: non molto sotto l'obiettivo
+  // the highest quality that fits: not far below the target
   expect(bytes.length).toBeGreaterThan(kb * 800)
   await expect(page.getByText('Non riesco a scendere')).toHaveCount(0)
 })
 
 for (const [ext, type] of [['jpg', 'image/jpeg'], ['png', 'image/png']]) {
-  test(`${ext}: obiettivo irraggiungibile segnalato`, async ({ page }) => {
+  test(`${ext}: unreachable target reported`, async ({ page }) => {
     await open(page)
     await page.locator('input[type=file]').setInputFiles({ name: `r.${ext}`, mimeType: type, buffer: await noise(page, type, 1) })
     await page.getByLabel(/Dimensione massima/).fill('1')

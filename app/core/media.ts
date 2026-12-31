@@ -1,4 +1,4 @@
-// Funzioni comuni per video (e più avanti audio) con Mediabunny. Nelle pagine va importato solo con import().
+// Shared video (and later audio) functions with Mediabunny. In pages it must be imported only with import().
 import {
   ALL_FORMATS, BlobSource, BufferTarget, Conversion, FlacOutputFormat, getFirstEncodableVideoCodec, Input, MkvOutputFormat, MovOutputFormat, Mp3OutputFormat, Mp4OutputFormat,
   OggOutputFormat, Output, StreamTarget, WavOutputFormat, WebMOutputFormat,
@@ -26,8 +26,8 @@ export type MediaFormat = keyof typeof videoOutputs
 export type AudioFormat = keyof typeof audioOutputs
 export const mediaFormats = Object.keys(videoOutputs) as MediaFormat[]
 
-// MP3 e FLAC sempre con i nostri codificatori, anche se il browser dice di averli: quelli di WebKit per Linux
-// tagliano la fine degli MP3 e fanno fallire i FLAC. Caricati solo quando servono: LAME (LGPL) e libFLAC restano in file separati
+// MP3 and FLAC always with our encoders, even if the browser says it has them: WebKit's ones on Linux
+// cut off the end of MP3s and make FLACs fail. Loaded only when needed: LAME (LGPL) and libFLAC stay in separate files
 const added = new Set<string>()
 async function addEncoder(format: string) {
   if (added.has(format)) return
@@ -58,7 +58,7 @@ export async function inspectMedia(file: File) {
   }
 }
 
-/** I formati per cui questo browser ha un codificatore video. */
+/** The formats this browser has a video encoder for. */
 export async function writableFormats(): Promise<MediaFormat[]> {
   const can = await Promise.all(mediaFormats.map((f) => getFirstEncodableVideoCodec(new outputs[f][0]().getSupportedVideoCodecs())))
   return mediaFormats.filter((_, i) => can[i])
@@ -83,7 +83,7 @@ export async function convertMedia(
     const target = temp ? new StreamTarget(temp.writable, { chunked: true }) : new BufferTarget()
     const output = new Output({ format: new Format(), target })
     const conversion = await Conversion.init({ input, output, video: toAudio ? { discard: true } : o.video, audio: o.audio, trim: o.trim, showWarnings: false })
-    // una traccia principale persa per colpa del codec: meglio fermarsi prima di iniziare
+    // a main track lost because of the codec: better stop before starting
     const main = [await input.getPrimaryVideoTrack(), await input.getPrimaryAudioTrack()]
     if (!conversion.isValid || conversion.discardedTracks.some((d) => d.reason !== 'discarded_by_user' && main.some((t) => t?.id === d.track.id))) {
       throw new ToolError('unsupported', file.name)

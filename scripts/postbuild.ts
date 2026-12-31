@@ -1,9 +1,9 @@
-// Dopo la build: CSP nelle pagine, divisione dei file grandi, service worker, controllo di licenze e dimensioni, testi delle licenze, pagina 404.
+// After the build: CSP in pages, big file splitting, service worker, license and size checks, license texts, 404 page.
 import { createHash } from 'node:crypto'
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 
-export const MAX_BYTES = 26_214_400 // limite per file di Cloudflare Pages
+export const MAX_BYTES = 26_214_400 // Cloudflare Pages per-file limit
 
 export function addCsp(html: string): string {
   const hashes = [...html.matchAll(/<script(?![^>]*\ssrc=)[^>]*>([\s\S]*?)<\/script>/g)]
@@ -21,11 +21,11 @@ export function addCsp(html: string): string {
     "form-action 'none'",
   ].join('; ')
   const charset = /<meta charset="utf-8"\s*\/?>/i
-  if (!charset.test(html)) throw new Error('Pagina senza <meta charset>: non so dove mettere la CSP')
+  if (!charset.test(html)) throw new Error('Page without <meta charset>: no place to put the CSP')
   return html.replace(charset, (tag) => `${tag}<meta http-equiv="Content-Security-Policy" content="${policy}"/>`)
 }
 
-/** Vietata se ogni alternativa ("A OR B") contiene GPL o AGPL. LGPL è ammessa; una licenza non dichiarata no. */
+/** Forbidden if every alternative ("A OR B") contains GPL or AGPL. LGPL is allowed; an undeclared license is not. */
 export const isForbidden = (license?: string) =>
   !license || license.split(/\sOR\s/i).every((part) => /(^|[^L])GPL/i.test(part))
 
@@ -36,15 +36,15 @@ export type Dependency = { path: string; name: string; version: string; license?
 export function productionDependencies(): Dependency[] {
   const { packages } = JSON.parse(readFileSync('package-lock.json', 'utf8'))
   return Object.entries<any>(packages)
-    // @napi-rs: canvas facoltativo di pdf.js per Node, nel sito non arriva
+    // @napi-rs: pdf.js's optional canvas for Node, never reaches the site
     .filter(([path, p]) => path && !p.dev && !p.devOptional && !path.includes('node_modules/@napi-rs/'))
     .map(([path, p]) => ({ path, name: path.split('node_modules/').at(-1)!, version: p.version, license: p.license }))
 }
 
-/** Motori e modelli per app/core/assets.ts: id → file da pubblicare a parti. */
+/** Engines and models for app/core/assets.ts: id → file to publish in parts. */
 const BIG_FILES: Record<string, string> = {
-  'ort-wasm': 'node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.wasm', // solo processore
-  u2netp: 'models/u2netp.onnx', // rimuovi sfondo (release v0.0.0 di rembg)
+  'ort-wasm': 'node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.wasm', // CPU only
+  u2netp: 'models/u2netp.onnx', // background removal (rembg release v0.0.0)
 }
 const PART_BYTES = 20 * 1024 * 1024
 
@@ -55,12 +55,12 @@ export function splitParts(file: Buffer) {
   })
 }
 
-/** Finisce nel codice del sito (vite.config.ts), così le dimensioni si sanno prima di scaricare. */
+/** Ends up in the site's code (vite.config.ts), so sizes are known before downloading. */
 export const assetManifest = () => Object.fromEntries(Object.entries(BIG_FILES).map(([id, path]) =>
   [id, splitParts(readFileSync(path)).map(({ sha256, size }) => ({ sha256, size }))]))
 
 const SITE = 'https://drawerfile.pages.dev'
-/** Le pagine /it e /en prerenderizzate, con la barra finale come le serve Cloudflare. */
+/** The prerendered /it and /en pages, with the trailing slash as Cloudflare serves them. */
 export function sitemap(paths: string[]) {
   const urls = paths.filter((p) => /^\/(it|en)\/(.*\/)?index\.html$/.test(p)).sort()
     .map((p) => `<url><loc>${SITE}${p.replace(/index\.html$/, '')}</loc></url>`)
@@ -68,28 +68,28 @@ export function sitemap(paths: string[]) {
 }
 
 const PRECACHE_MAX = 512 * 1024
-/** Struttura del sito (salvata alla prima visita) e motori (salvati al primo uso), come indirizzi pubblici. */
+/** Site shell (saved on first visit) and engines (saved on first use), as public addresses. */
 export function splitFiles(files: { path: string; size: number }[]) {
   const shell: string[] = []
   const engines: string[] = []
   for (const { path, size } of files) {
     if (path === '/404.html' || path === '/_headers') continue
-    // Cloudflare serve le pagine con la barra finale: /it/index.html sarebbe un reindirizzamento
+    // Cloudflare serves pages with a trailing slash: /it/index.html would be a redirect
     if (path.endsWith('.wasm') || path.startsWith('/pdfjs-') || path.startsWith('/parts/') || size > PRECACHE_MAX) engines.push(path)
     else shell.push(path.replace(/index\.html$/, ''))
   }
   return { shell, engines }
 }
 
-// questi pacchetti non includono il testo: sta in scripts/licenses
+// these packages don't include the text: it is in scripts/licenses
 const TEXT_ELSEWHERE = ['onnxruntime-web', 'onnxruntime-common', 'guid-typescript']
 
 function licenseTexts(deps: Dependency[]): string {
   const texts = deps.flatMap(({ path, name, version, license }) => {
     const file = readdirSync(path).find((f) => /^(licen[sc]e|copying)/i.test(f))
     if (!file && TEXT_ELSEWHERE.includes(name)) return []
-    if (!file) throw new Error(`Manca il testo della licenza di ${name}`)
-    // jSquash tiene a parte la licenza del codec compilato (libwebp, oxipng)
+    if (!file) throw new Error(`Missing license text for ${name}`)
+    // jSquash keeps the compiled codec's license apart (libwebp, oxipng)
     const codec = join(path, 'codec/LICENSE.codec.md')
     return [
       [`${name} ${version} (${license})`, readFileSync(join(path, file), 'utf8')],
@@ -104,10 +104,10 @@ function main() {
   const root = 'build/client'
   const deps = productionDependencies()
   const forbidden = deps.filter((d) => isForbidden(d.license))
-  if (forbidden.length) throw new Error(`Licenze non ammesse: ${forbidden.map((d) => `${d.name} (${d.license})`).join(', ')}`)
+  if (forbidden.length) throw new Error(`Licenses not allowed: ${forbidden.map((d) => `${d.name} (${d.license})`).join(', ')}`)
   writeFileSync(join(root, 'licenses.txt'), licenseTexts(deps))
 
-  // file che pdf.js scarica quando servono; fuori i Liberation (GPL) e il motore degli script nei PDF
+  // files pdf.js downloads when needed; Liberation (GPL) and the PDF script engine are left out
   const pdfjs = 'node_modules/pdfjs-dist'
   const { version: pdfVersion } = JSON.parse(readFileSync(`${pdfjs}/package.json`, 'utf8'))
   for (const dir of ['cmaps', 'iccs', 'standard_fonts', 'wasm']) {
@@ -119,10 +119,10 @@ function main() {
     writeFileSync(join(root, 'parts', part.sha256), part.bytes)
   }
 
-  // Vite copia anche il motore dentro assets/, ma la pagina usa solo le parti
+  // Vite also copies the engine into assets/, but the page only uses the parts
   for (const name of readdirSync(join(root, 'assets'))) if (/^ort-.*\.wasm$/.test(name)) rmSync(join(root, 'assets', name))
 
-  // senza 404.html Cloudflare risponde a ogni indirizzo sbagliato con la pagina iniziale, anche al posto di uno script
+  // without 404.html Cloudflare answers every wrong address with the home page, even in place of a script
   if (existsSync(join(root, '__spa-fallback.html'))) renameSync(join(root, '__spa-fallback.html'), join(root, '404.html'))
 
   const files = readdirSync(root, { recursive: true, withFileTypes: true }).filter((f) => f.isFile()).map((f) => join(f.parentPath, f.name))
@@ -130,7 +130,7 @@ function main() {
   writeFileSync(join(root, 'sitemap.xml'), sitemap(files.map((path) => `/${relative(root, path).replaceAll('\\', '/')}`)))
 
   const big = tooBig(files.map((path) => ({ path, size: statSync(path).size })))
-  if (big.length) throw new Error(`File oltre 25 MiB: ${big.join(', ')}`)
+  if (big.length) throw new Error(`Files over 25 MiB: ${big.join(', ')}`)
 
   const template = readFileSync('app/sw.js', 'utf8')
   const version = createHash('sha256').update(template)
@@ -140,5 +140,5 @@ function main() {
   writeFileSync(join(root, 'sw.js'), template.replace('= __BUILD__', () => `= ${build}`))
 }
 
-// non import.meta.main: su Node più vecchi manca e la build finirebbe senza CSP, in silenzio
+// not import.meta.main: older Node lacks it and the build would end without CSP, silently
 if (process.argv[1]?.endsWith('postbuild.ts')) main()

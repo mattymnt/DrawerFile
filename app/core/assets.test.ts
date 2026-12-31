@@ -28,7 +28,7 @@ beforeEach(() => {
   vi.spyOn(console, 'error').mockImplementation(() => {})
 })
 
-test('le parti ricomposte sono identiche; la seconda volta non si scarica', async () => {
+test('reassembled parts are identical; the second time nothing is downloaded', async () => {
   const ratios: number[] = []
   expect(assetSize('prova')).toBe(file.length)
   expect(await isCached('prova')).toBe(false)
@@ -41,7 +41,7 @@ test('le parti ricomposte sono identiche; la seconda volta non si scarica', asyn
   expect(download).toHaveBeenCalledTimes(2)
 })
 
-test('una parte alterata, corta, lunga o mancante dà download e non entra in cache', async () => {
+test('an altered, short, long or missing part gives download and is not cached', async () => {
   const good = server.get(url(1))!
   const altered = good.slice()
   altered[0] ^= 1
@@ -54,15 +54,15 @@ test('una parte alterata, corta, lunga o mancante dà download e non entra in ca
   }
 })
 
-test('dopo un’interruzione si riparte dalle parti già scaricate', async () => {
-  download.mockImplementationOnce(download.getMockImplementation()!).mockRejectedValueOnce(new TypeError('rete'))
+test('after an interruption it resumes from the parts already downloaded', async () => {
+  download.mockImplementationOnce(download.getMockImplementation()!).mockRejectedValueOnce(new TypeError('network'))
   await expect(loadAsset('prova', () => {})).rejects.toMatchObject({ code: 'download' })
   download.mockClear()
   expect(file.equals(new Uint8Array(await loadAsset('prova', () => {})))).toBe(true)
   expect(download.mock.calls.map(([path]) => path)).toEqual([url(1)])
 })
 
-test('disco pieno: il file si usa lo stesso, senza salvarlo', async () => {
+test('disk full: the file is used anyway, without saving it', async () => {
   vi.stubGlobal('caches', { open: async () => ({ match: async () => undefined, put: async () => { throw new DOMException('', 'QuotaExceededError') } }) })
   expect((await loadAsset('prova', () => {})).byteLength).toBe(file.length)
 })

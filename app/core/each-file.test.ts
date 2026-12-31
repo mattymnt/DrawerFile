@@ -9,13 +9,13 @@ const run = (bad: string[], error: Error = new ToolError('unreadable')) => eachF
   return { name: file.name, blob: file }
 })
 
-test('un file che fallisce non ferma gli altri e resta al suo posto', async () => {
+test('a failing file does not stop the others and keeps its place', async () => {
   expect(await run(['a.png'])).toMatchObject([{ name: 'a.png', error: 'unreadable' }, { name: 'b.png' }])
   const log = vi.spyOn(console, 'error').mockImplementation(() => {})
   expect(await run(['b.png'], new TypeError('boom'))).toMatchObject([{ name: 'a.png' }, { name: 'b.png', error: 'unknown' }])
   expect(log).toHaveBeenCalled()
 })
 
-test('se falliscono tutti è un errore', async () => {
+test('if all fail it is an error', async () => {
   await expect(run(['a.png', 'b.png'])).rejects.toMatchObject({ code: 'unreadable', file: 'a.png' })
 })

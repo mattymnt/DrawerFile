@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { spawn, type ChildProcess } from 'node:child_process'
 import { cp, readFile, rm, writeFile } from 'node:fs/promises'
 
-// Ogni test ha la sua copia del sito e il suo server, così si può spegnere o aggiornare davvero.
+// Each test has its own copy of the site and its own server, so it can really be shut down or updated.
 let server: ChildProcess
 let dir: string
 let url: string
@@ -34,7 +34,7 @@ async function convert(page: Page, format: string) {
   await page.getByRole('button', { name: 'Converti', exact: true }).click()
 }
 
-test('senza rete: la home si apre e lo strumento già usato funziona', async ({ page }) => {
+test('offline: the home page opens and an already used tool works', async ({ page }) => {
   await page.goto(`${url}/it/`)
   await controlled(page)
   await page.goto(`${url}/it/converti-immagine/`)
@@ -45,18 +45,18 @@ test('senza rete: la home si apre e lo strumento già usato funziona', async ({ 
   await page.goto(`${url}/it/?da=preferiti`)
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Butta dentro un file')
   await page.getByRole('link', { name: /Converti immagine/ }).click()
-  await expect(page).toHaveURL(/converti-immagine/) // altrimenti il file può finire sulla home che sta sparendo
+  await expect(page).toHaveURL(/converti-immagine/) // otherwise the file may land on the home page that is going away
   await convert(page, 'WebP')
   await expect(page.getByRole('heading', { name: 'Fatto' })).toBeVisible()
 
-  // indirizzo diretto senza barra finale, e un motore mai usato: errore comprensibile, file al suo posto
+  // direct address without trailing slash, and an engine never used: understandable error, file stays
   await page.goto(`${url}/it/converti-immagine`)
   await convert(page, 'AVIF')
   await expect(page.getByRole('alert')).toBeVisible()
   await expect(page.getByText('rosso.heic')).toBeVisible()
 })
 
-test('una nuova versione aspetta che l’utente prema Aggiorna', async ({ page }) => {
+test('a new version waits for the user to press Update', async ({ page }) => {
   await page.goto(`${url}/it/converti-immagine/`)
   await controlled(page)
   await convert(page, 'JPG')
@@ -67,7 +67,7 @@ test('una nuova versione aspetta che l’utente prema Aggiorna', async ({ page }
   await writeFile(sw, (await readFile(sw, 'utf8')).replace(/"version":"\w+"/, '"version":"nuova"'))
   await page.evaluate(async () => { await (await navigator.serviceWorker.ready).update() })
   await expect(page.getByRole('button', { name: 'Aggiorna' })).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'Fatto' })).toBeVisible() // il lavoro è ancora lì
+  await expect(page.getByRole('heading', { name: 'Fatto' })).toBeVisible() // the work is still there
 
   await page.setViewportSize({ width: 320, height: 700 })
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])

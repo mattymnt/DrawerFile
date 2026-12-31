@@ -18,7 +18,7 @@ async function href(page: Page, name: string) {
   await expect(link).toBeVisible({ timeout: 30_000 })
   return (await link.getAttribute('href'))!
 }
-/** Prima riga di byte e durata di un audio, lette dal browser. */
+/** First bytes and duration of an audio file, as read by the browser. */
 async function audio(page: Page, name: string) {
   return page.evaluate(async (url) => {
     const bytes = await (await fetch(url)).arrayBuffer()
@@ -27,7 +27,7 @@ async function audio(page: Page, name: string) {
   }, await href(page, name))
 }
 
-test('video in GIF: intestazione, fotogrammi e larghezza', async ({ page }) => {
+test('video to GIF: header, frames and width', async ({ page }) => {
   await open(page, 'video-in-gif', 'video.mp4')
   await expect(page.getByRole('spinbutton', { name: 'Fine (secondi)' })).toHaveValue('4')
   await axe(page)
@@ -41,10 +41,10 @@ test('video in GIF: intestazione, fotogrammi e larghezza', async ({ page }) => {
     const { image } = await decoder.decode()
     return { head: String.fromCharCode(...new Uint8Array(data, 0, 6)), frames: decoder.tracks.selectedTrack.frameCount, width: image.displayWidth }
   }, await href(page, 'video.gif'))
-  expect(gif).toEqual({ head: 'GIF89a', frames: 16, width: 320 }) // il video è largo 320: non si ingrandisce
+  expect(gif).toEqual({ head: 'GIF89a', frames: 16, width: 320 }) // the video is 320 wide: it is not upscaled
 })
 
-test('estrai audio: MP3, WAV, originale; senza audio si dice', async ({ page }) => {
+test('extract audio: MP3, WAV, original; no audio is reported', async ({ page }) => {
   await open(page, 'estrai-audio', 'video.mp4')
   await axe(page)
   for (const [choice, name] of [['MP3', 'video.mp3'], ['WAV', 'video.wav'], ['Originale', 'video.m4a']]) {
@@ -59,7 +59,7 @@ test('estrai audio: MP3, WAV, originale; senza audio si dice', async ({ page }) 
   await expect(page.getByRole('alert')).toContainText('non ha audio')
 })
 
-test('converti audio: ogni formato si riapre con la stessa durata, anche più file', async ({ page }) => {
+test('convert audio: every format reopens with the same duration, several files too', async ({ page }) => {
   await open(page, 'converti-audio', 'tono.wav')
   await axe(page)
   for (const [format, head] of [['MP3', ''], ['FLAC', 'fLaC'], ['OGG', 'OggS'], ['WAV', 'RIFF']]) {
@@ -77,7 +77,7 @@ test('converti audio: ogni formato si riapre con la stessa durata, anche più fi
   await href(page, 'altro.wav')
 })
 
-test('PDF: uno si divide, due si uniscono, intervallo sbagliato segnalato', async ({ page }) => {
+test('PDF: one is split, two are merged, wrong range is reported', async ({ page }) => {
   await open(page, 'unisci-dividi-pdf', 'pagina.pdf')
   await axe(page)
   await page.getByLabel('Intervalli').fill('9')

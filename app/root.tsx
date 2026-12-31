@@ -31,10 +31,10 @@ export function Layout({ children }: { children: React.ReactNode }) {
 export default function App() {
   const { pathname } = useLocation()
   const last = useRef(pathname)
-  // la pagina cambia senza ricaricarsi: senza questo chi usa un lettore di schermo non se ne accorge
+  // the page changes without reloading: without this a screen reader user doesn't notice
   useEffect(() => {
     if (last.current === pathname) return
-    const first = last.current === '/' // arrivo dalla scelta della lingua: è ancora il primo caricamento
+    const first = last.current === '/' // coming from the language choice: still the first load
     last.current = pathname
     const title = document.querySelector('h1')
     if (first || !title) return
@@ -42,10 +42,10 @@ export default function App() {
     title.focus({ preventScroll: true })
   }, [pathname])
   useEffect(() => {
-    document.documentElement.dataset.ready = '' // l'app risponde ai clic
+    document.documentElement.dataset.ready = '' // the app responds to clicks
     tabId()
-    cleanTempFiles().catch(console.error) // risultati video delle visite precedenti
-    // un file lasciato fuori dall'area di rilascio non deve aprirsi al posto del sito
+    cleanTempFiles().catch(console.error) // video results of previous visits
+    // a file dropped outside the drop area must not open in place of the site
     const stop = (e: Event) => e.preventDefault()
     addEventListener('dragover', stop)
     addEventListener('drop', stop)

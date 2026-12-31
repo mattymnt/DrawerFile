@@ -5,8 +5,8 @@ import type { Lang } from '../../core/types'
 export const ratios = ['1:1', '4:5', '16:9', '9:16'] as const
 export type Options = {
   mode: 'pixels' | 'percent' | 'ratio'
-  width: number // 0 = calcolata
-  height: number // 0 = calcolata
+  width: number // 0 = computed
+  height: number // 0 = computed
   percent: number
   ratio: (typeof ratios)[number]
 }

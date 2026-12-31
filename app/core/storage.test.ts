@@ -3,19 +3,19 @@ import { cleanTempFiles, createTempFile, ensureSpace } from './storage'
 
 afterEach(() => vi.unstubAllGlobals())
 
-test('spazio insufficiente dà no-space', async () => {
+test('not enough space gives no-space', async () => {
   vi.stubGlobal('navigator', { storage: { estimate: async () => ({ quota: 1000, usage: 900 }) } })
   await expect(ensureSpace(200)).rejects.toMatchObject({ code: 'no-space' })
   await expect(ensureSpace(100)).resolves.toBeUndefined()
 })
 
-test('senza spazio privato non dà errori: niente da pulire, risultato in memoria', async () => {
+test('without private storage there are no errors: nothing to clean, result in memory', async () => {
   vi.stubGlobal('navigator', { storage: { getDirectory: () => Promise.reject(new Error('no')) } })
   await expect(cleanTempFiles()).resolves.toBeUndefined()
   await expect(createTempFile('mp4')).resolves.toBeNull()
 })
 
-test('non cancella il file di una scheda aperta durante la pulizia', async () => {
+test('does not delete the file of a tab opened during cleanup', async () => {
   const held: { name: string }[] = []
   const removed: string[] = []
   const dir = {

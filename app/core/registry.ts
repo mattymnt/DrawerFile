@@ -8,7 +8,7 @@ export function assertUnique(list: ToolMeta[]): void {
   const seen = new Set<string>()
   for (const tool of list) {
     for (const key of [`id:${tool.id}`, ...langs.map((l) => `${l}:${tool.text[l].slug}`)]) {
-      if (seen.has(key)) throw new Error(`Tool duplicato: ${key}`)
+      if (seen.has(key)) throw new Error(`Duplicate tool: ${key}`)
       seen.add(key)
     }
   }

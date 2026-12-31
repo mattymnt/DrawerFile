@@ -9,18 +9,18 @@ export const isHeic = async (file: File) => /ftyp(heic|heix|hevc|mif1|msf1|heim|
 
 const text = async (blob: Blob) => String.fromCharCode(...new Uint8Array(await blob.arrayBuffer()))
 
-/** Il browser e i nostri motori leggono solo il primo fotogramma: chi li usa deve rifiutare o avvisare. */
+/** The browser and our engines read only the first frame: callers must reject or warn. */
 export async function isAnimated(file: File): Promise<boolean> {
   const head = await text(file.slice(0, 64))
   if (head.slice(8, 16) === 'WEBPVP8X') return (head.charCodeAt(20) & 2) !== 0
   if (head.slice(4, 12) === 'ftypavis') return true
   if (head.startsWith('GIF8')) {
-    // un blocco di controllo per fotogramma
+    // one control block per frame
     const all = new TextDecoder('latin1').decode(await file.arrayBuffer())
     return (all.match(/\x21\xf9\x04[^]{4}\x00[\x21\x2c]/g)?.length ?? 0) > 1
   }
   if (head.startsWith('\x89PNG')) {
-    // nei PNG animati il blocco acTL viene prima dei dati (IDAT)
+    // in animated PNGs the acTL chunk comes before the data (IDAT)
     for (let at = 8; at < file.size; ) {
       const chunk = file.slice(at, at + 8)
       const type = (await text(chunk)).slice(4)
@@ -32,7 +32,7 @@ export async function isAnimated(file: File): Promise<boolean> {
   return false
 }
 
-/** Formato letto dal contenuto, non dal nome. */
+/** Format read from the content, not from the name. */
 export async function sniffImage(file: File): Promise<ImageFormat> {
   const head = await text(file.slice(0, 64))
   if (head.startsWith('\x89PNG')) return 'png'
@@ -54,7 +54,7 @@ export async function decodeImage(file: File): Promise<ImageData> {
   return ctx.getImageData(0, 0, ctx.canvas.width, ctx.canvas.height)
 }
 
-// riusato: a ogni decode() libera la memoria del file precedente
+// reused: each decode() frees the memory of the previous file
 let heif: any
 async function decodeHeic(file: File): Promise<ImageData> {
   const { default: libheif } = await import('libheif-js/wasm-bundle')
@@ -78,7 +78,7 @@ async function decodeHeic(file: File): Promise<ImageData> {
   }
 }
 
-/** Sul posto. Conti nostri e non del canvas: Firefox ignora lo spazio colore di ImageData. */
+/** In place. Our own math, not the canvas: Firefox ignores the color space of ImageData. */
 export function p3ToSrgb(px: Uint8ClampedArray): void {
   const STEPS = 16383
   const linear = Float32Array.from({ length: 256 }, (_, i) => (i <= 10 ? i / 255 / 12.92 : ((i / 255 + 0.055) / 1.055) ** 2.4))
@@ -95,15 +95,15 @@ export function p3ToSrgb(px: Uint8ClampedArray): void {
   }
 }
 
-/** libheif restituisce i colori del file senza convertirli, e le foto iPhone sono in Display P3. */
+/** libheif returns the file's colors unconverted, and iPhone photos are in Display P3. */
 function isP3(bytes: Uint8Array): boolean {
-  // shortcut: cerca il nome del profilo nei primi 256 kB, dove stanno i metadati; leggere il profilo ICC se servono altri spazi colore
+  // shortcut: looks for the profile name in the first 256 kB, where the metadata is; read the ICC profile if other color spaces are needed
   const head = new TextDecoder('latin1').decode(bytes.subarray(0, 262_144))
   return head.includes([...'Display P3'].join('\0')) || head.includes('colrnclx\0\x0c')
 }
 
 export async function encodeImage(img: ImageData, format: ImageFormat, quality: number): Promise<Blob> {
-  // jSquash per i formati che non tutti i browser sanno scrivere da soli
+  // jSquash for the formats that not every browser can write by itself
   if (format === 'avif') {
     const { encode } = await import('@jsquash/avif')
     return new Blob([await encode(img, { quality })], { type: 'image/avif' })
@@ -116,7 +116,7 @@ export async function encodeImage(img: ImageData, format: ImageFormat, quality: 
   const ctx = canvas.getContext('2d')!
   ctx.putImageData(img, 0, 0)
   if (format === 'jpg') {
-    // JPG non ha trasparenza: sfondo bianco sotto, non nero
+    // JPG has no transparency: white background underneath, not black
     ctx.globalCompositeOperation = 'destination-over'
     ctx.fillStyle = '#fff'
     ctx.fillRect(0, 0, img.width, img.height)

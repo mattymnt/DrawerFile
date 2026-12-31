@@ -6,8 +6,8 @@ const pages = [
 ]
 
 for (const p of pages) {
-  test(`${p.path}: lingua, titolo, descrizione e alternative`, async ({ page, request }) => {
-    // il contenuto deve esistere già nell'HTML, senza JavaScript
+  test(`${p.path}: language, title, description and alternates`, async ({ page, request }) => {
+    // the content must already be in the HTML, without JavaScript
     const html = await (await request.get(p.path)).text()
     expect(html).toContain(`lang="${p.lang}"`)
     expect(html).toContain('<h1')
@@ -25,17 +25,17 @@ for (const p of pages) {
   })
 }
 
-test.describe('radice', () => {
+test.describe('root', () => {
   test.use({ locale: 'it-IT' })
-  test('manda alla lingua del browser', async ({ page }) => {
+  test('sends to the browser language', async ({ page }) => {
     await page.goto('/')
     await expect(page).toHaveURL(/\/it\/$/)
   })
 })
 
-test.describe('radice senza JavaScript', () => {
+test.describe('root without JavaScript', () => {
   test.use({ javaScriptEnabled: false })
-  test('offre i due link', async ({ page }) => {
+  test('offers the two links', async ({ page }) => {
     await page.goto('/')
     await expect(page.getByRole('link', { name: 'Italiano' })).toBeVisible()
     await expect(page.getByRole('link', { name: 'English' })).toBeVisible()

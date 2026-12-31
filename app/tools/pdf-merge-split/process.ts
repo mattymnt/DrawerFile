@@ -5,7 +5,7 @@ import { ToolError, type ProcessFn } from '../../core/types'
 import { parseRanges } from './ranges'
 import type { Options } from './Tool'
 
-// il messaggio e non instanceof: le classi di errore di pdf-lib perdono il tipo
+// the message and not instanceof: pdf-lib error classes lose their type
 const load = async (file: File) =>
   PDFDocument.load(await file.arrayBuffer()).catch((error) => {
     console.error(error)
@@ -28,7 +28,7 @@ const process: ProcessFn<Options> = async (files, { ranges }, onProgress) => {
       const part = await PDFDocument.create()
       await append(part, source, pages.map((n) => n - 1))
       const label = pages.length > 1 ? `${pages[0]}-${pages.at(-1)}` : `${pages[0]}`
-      // più risultati da un solo file: il peso di partenza conta una volta
+      // several results from a single file: the starting size counts once
       out.push({ name: renameTo(file.name, 'pdf').replace(/\.pdf$/, `-${label}.pdf`), blob: await save(part), from: i ? 0 : file.size })
     }
     return out
@@ -42,7 +42,7 @@ const process: ProcessFn<Options> = async (files, { ranges }, onProgress) => {
     return { name: file.name, blob: new Blob() }
   })
   onProgress({ stage: 'saving', ratio: null })
-  // un solo PDF, più i file saltati
+  // a single PDF, plus the skipped files
   return [{ name: renameTo(files[results.findIndex((r) => !('error' in r))].name, 'pdf'), blob: await save(merged), from }, ...results.filter((r) => 'error' in r)]
 }
 export default process

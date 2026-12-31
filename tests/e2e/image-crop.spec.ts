@@ -6,7 +6,7 @@ const open = async (page: Page) => {
   await page.goto('/it/ritaglia-immagine')
   await page.waitForSelector('html[data-ready]')
 }
-/** 300×100: tre fasce verticali rossa, verde e blu */
+/** 300×100: three vertical stripes, red, green and blue */
 const choose = async (page: Page) => {
   const bytes = await page.evaluate(async () => {
     const c = new OffscreenCanvas(300, 100)
@@ -35,14 +35,14 @@ async function result(page: Page) {
 }
 const red = [255, 0, 0], green = [0, 255, 0], blue = [0, 0, 255]
 
-test('ruotare a destra porta il rosso in alto', async ({ page }) => {
+test('rotating right brings red to the top', async ({ page }) => {
   await open(page)
   await choose(page)
   await page.getByRole('button', { name: 'Ruota a destra' }).click()
   expect(await result(page)).toEqual({ w: 100, h: 300, first: red, last: blue })
 })
 
-test('1:1 ritaglia al centro e il cursore lo sposta da tastiera', async ({ page }) => {
+test('1:1 crops at the center and the slider moves it from the keyboard', async ({ page }) => {
   await open(page)
   await choose(page)
   await page.locator('label.choice', { hasText: '1:1' }).click()
@@ -50,7 +50,7 @@ test('1:1 ritaglia al centro e il cursore lo sposta da tastiera', async ({ page 
   expect(await result(page)).toMatchObject({ w: 100, h: 100, first: blue, last: blue })
 })
 
-test('trascinando un angolo si taglia', async ({ page }) => {
+test('dragging a corner crops', async ({ page }) => {
   await open(page)
   await choose(page)
   const view = (await page.getByTestId('crop-box').boundingBox())!
@@ -64,7 +64,7 @@ test('trascinando un angolo si taglia', async ({ page }) => {
   expect(r).toMatchObject({ h: 100, first: red, last: green })
 })
 
-test('HEIC: anteprima, rotazione e accessibilità a 320 px', async ({ page }) => {
+test('HEIC: preview, rotation and accessibility at 320 px', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.setViewportSize({ width: 320, height: 700 })
   await open(page)

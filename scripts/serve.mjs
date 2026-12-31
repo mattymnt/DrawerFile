@@ -1,4 +1,4 @@
-// Serve build/<cartella> come Cloudflare Pages: _headers, barra finale, 404.html.
+// Serves build/<folder> like Cloudflare Pages: _headers, trailing slash, 404.html.
 import { createServer } from 'node:http'
 import { readFile, stat } from 'node:fs/promises'
 import { extname, join, normalize, sep } from 'node:path'
@@ -37,7 +37,7 @@ createServer(async (req, res) => {
   }
   try {
     let file = normalize(join(root, decodeURIComponent(pathname)))
-    if (file !== root && !file.startsWith(root + sep)) throw new Error('fuori cartella')
+    if (file !== root && !file.startsWith(root + sep)) throw new Error('outside the folder')
     if ((await stat(file)).isDirectory()) {
       if (!pathname.endsWith('/')) return res.writeHead(308, { Location: `${pathname}/${search}` }).end()
       file = join(file, 'index.html')

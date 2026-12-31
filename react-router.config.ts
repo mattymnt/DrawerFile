@@ -1,7 +1,7 @@
 import type { Config } from '@react-router/dev/config'
 import { readdirSync } from 'node:fs'
 
-// stessi indirizzi di toolPaths(): qui import.meta.glob non esiste, si leggono le cartelle
+// same addresses as toolPaths(): import.meta.glob doesn't exist here, folders are read
 async function toolPages() {
   const pages: string[] = []
   for (const id of readdirSync('app/tools')) {

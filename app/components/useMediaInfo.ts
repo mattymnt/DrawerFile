@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 
 export type MediaInfo = { duration: number; hasAudio: boolean }
 
-/** Durata e tracce del file, per le opzioni. undefined finché non si sanno (o se il file non si legge: lo dirà l'avvio). */
+/** File duration and tracks, for the options. undefined until known (or if the file can't be read: starting will say so). */
 export function useMediaInfo(file: File) {
   const [info, setInfo] = useState<MediaInfo>()
   useEffect(() => {

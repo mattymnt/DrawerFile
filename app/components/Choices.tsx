@@ -1,4 +1,4 @@
-/** Pulsanti a scelta singola: radio nativi, quindi vanno anche con le frecce. */
+/** Single-choice buttons: native radios, so arrow keys work too. */
 export function Choices<T extends string>({ name, legend, list, current, label, pick }: { name: string; legend: string; list: readonly T[]; current: T; label(v: T): string; pick(v: T): void }) {
   return (
     <fieldset>

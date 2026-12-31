@@ -6,7 +6,7 @@ const open = async (page: Page) => {
   await page.goto('/it/ridimensiona-immagine')
   await page.waitForSelector('html[data-ready]')
 }
-/** 300×100: tre fasce verticali rossa, verde e blu */
+/** 300×100: three vertical stripes, red, green and blue */
 const stripes = async (page: Page) =>
   Buffer.from(
     await page.evaluate(async () => {
@@ -37,7 +37,7 @@ async function resize(page: Page, choose: () => Promise<void>) {
   }, (await readFile((await d.path())!)).toString('base64'))
 }
 
-test('larghezza in pixel: le proporzioni restano', async ({ page }) => {
+test('width in pixels: proportions are kept', async ({ page }) => {
   const r = await resize(page, async () => {
     await page.locator('label.choice', { hasText: 'Pixel' }).click()
     await page.getByLabel('Larghezza (px)').fill('150')
@@ -45,14 +45,14 @@ test('larghezza in pixel: le proporzioni restano', async ({ page }) => {
   expect(r).toMatchObject({ w: 150, h: 50 })
 })
 
-test('1:1 ritaglia al centro', async ({ page }) => {
+test('1:1 crops at the center', async ({ page }) => {
   const r = await resize(page, async () => {
     await page.locator('label.choice', { hasText: 'Formato pronto' }).click()
   })
   expect(r).toEqual({ w: 100, h: 100, left: [0, 255, 0], right: [0, 255, 0] })
 })
 
-test('le immagini animate si rifiutano', async ({ page }) => {
+test('animated images are rejected', async ({ page }) => {
   for (const name of ['animata.webp', 'animata.png']) {
     await open(page)
     await page.locator('input[type=file]').setInputFiles(`tests/fixtures/${name}`)
@@ -61,7 +61,7 @@ test('le immagini animate si rifiutano', async ({ page }) => {
   }
 })
 
-test('opzioni accessibili anche a 320 px', async ({ page }) => {
+test('accessible options also at 320 px', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.setViewportSize({ width: 320, height: 700 })
   await open(page)

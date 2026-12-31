@@ -7,7 +7,7 @@ const open = async (page: Page) => {
 }
 const card = (page: Page) => page.getByRole('link', { name: /Converti immagine/ })
 
-test('cerca per formato e annuncia i risultati', async ({ page }) => {
+test('searches by format and announces the results', async ({ page }) => {
   await open(page)
   await page.getByRole('searchbox').fill('heic')
   await expect(card(page)).toBeVisible()
@@ -18,7 +18,7 @@ test('cerca per formato e annuncia i risultati', async ({ page }) => {
   await expect(card(page)).toBeVisible()
 })
 
-test('un file lasciato sulla home arriva già caricato nel tool', async ({ page }) => {
+test('a file dropped on the home page arrives already loaded in the tool', async ({ page }) => {
   await open(page)
   await page.locator('input[type=file]').setInputFiles('tests/fixtures/rosso.heic')
   await card(page).click()
@@ -26,7 +26,7 @@ test('un file lasciato sulla home arriva già caricato nel tool', async ({ page 
   await expect(page.getByText('rosso.heic')).toBeVisible()
 })
 
-test('anteprima del file, scorrimento agli strumenti e X per toglierlo', async ({ page }) => {
+test('file preview, scroll to the tools and X to remove it', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.setViewportSize({ width: 390, height: 700 })
   await open(page)
@@ -43,13 +43,13 @@ test('anteprima del file, scorrimento agli strumenti e X per toglierlo', async (
   await expect(page.getByRole('img', { name: /Anteprima/ })).toHaveCount(0)
 })
 
-test('a 1080p le prime schede si vedono senza scorrere', async ({ page }) => {
-  await page.setViewportSize({ width: 1920, height: 945 }) // 1080 meno le barre del browser
+test('at 1080p the first cards are visible without scrolling', async ({ page }) => {
+  await page.setViewportSize({ width: 1920, height: 945 }) // 1080 minus the browser bars
   await open(page)
   await expect(card(page)).toBeInViewport({ ratio: 1 })
 })
 
-test('il tema scelto resta dopo il ricaricamento', async ({ page }) => {
+test('the chosen theme survives a reload', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'light' })
   await open(page)
   await page.getByRole('button', { name: /Tema/ }).click()
@@ -60,7 +60,7 @@ test('il tema scelto resta dopo il ricaricamento', async ({ page }) => {
 })
 
 for (const theme of ['light', 'dark'] as const) {
-  test(`home accessibile in tema ${theme}, anche a 320 px`, async ({ page }) => {
+  test(`accessible home in ${theme} theme, also at 320 px`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' })
     await page.setViewportSize({ width: 320, height: 700 })
     await open(page)
@@ -69,18 +69,18 @@ for (const theme of ['light', 'dark'] as const) {
   })
 }
 
-test('il titolo dentro la scheda non ha un riquadro suo', async ({ page }) => {
+test('the title inside the card has no box of its own', async ({ page }) => {
   await open(page)
   const title = card(page).getByText('Converti immagine', { exact: true })
   await expect(title).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
   await expect(title).toHaveCSS('padding-top', '0px')
 })
 
-test('se gli strumenti si vedono già, la pagina non scorre', async ({ page }) => {
+test('if the tools are already visible, the page does not scroll', async ({ page }) => {
   await page.setViewportSize({ width: 1920, height: 945 })
   await open(page)
   await page.locator('input[type=file]').setInputFiles('tests/fixtures/rosso.heic')
   await expect(card(page)).toBeInViewport({ ratio: 1 })
-  await page.waitForTimeout(600) // il tempo di uno scorrimento morbido, se partisse
+  await page.waitForTimeout(600) // the time of a smooth scroll, if one started
   expect(await page.evaluate(() => scrollY)).toBe(0)
 })

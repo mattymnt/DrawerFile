@@ -1,6 +1,6 @@
 import { defineConfig, devices } from '@playwright/test'
 
-// In locale si usa Edge (già installato); la CI prova i tre motori.
+// Locally Edge is used (already installed); CI tests the three engines.
 export default defineConfig({
   testDir: 'tests/e2e',
   fullyParallel: true,
@@ -12,7 +12,7 @@ export default defineConfig({
   projects: process.env.CI
     ? [
         { name: 'chromium', use: devices['Desktop Chrome'] },
-        // Firefox apre in una scheda i WebP e AVIF appena scaricati, e Playwright non vede il download
+        // Firefox opens just downloaded WebP and AVIF in a tab, and Playwright doesn't see the download
         { name: 'firefox', use: { ...devices['Desktop Firefox'], launchOptions: { firefoxUserPrefs: { 'browser.download.viewableInternally.enabledTypes': '' } } } },
         { name: 'webkit', use: devices['Desktop Safari'] },
       ]

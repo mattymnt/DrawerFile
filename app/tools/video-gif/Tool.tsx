@@ -2,7 +2,7 @@ import { Choices } from '../../components/Choices'
 import type { Lang } from '../../core/types'
 import Trim from '../video-trim/Tool'
 
-export const MAX_DEFAULT = 15 // secondi presi se la fine non è scelta
+export const MAX_DEFAULT = 15 // seconds taken if the end is not chosen
 export type Options = { start: number; end: number | null; width: number; fps: number }
 export const defaultOptions: Options = { start: 0, end: null, width: 480, fps: 12 }
 export const ownPreview = true

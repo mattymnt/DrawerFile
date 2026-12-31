@@ -1,7 +1,7 @@
 import { NumberInput } from '../../components/NumberInput'
 import type { Lang } from '../../core/types'
 
-// maxKB 0 = nessun limite
+// maxKB 0 = no limit
 export type Options = { quality: number; maxKB: number }
 export const defaultOptions: Options = { quality: 75, maxKB: 0 }
 export const compare = true

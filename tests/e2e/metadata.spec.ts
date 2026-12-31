@@ -17,7 +17,7 @@ const noise = async (page: Page, type: string) =>
       return Array.from(new Uint8Array(await blob.arrayBuffer()))
     }, type),
   )
-// blocco EXIF minimo (TIFF senza voci) seguito da un testo riconoscibile
+// minimal EXIF block (TIFF with no entries) followed by a recognizable text
 const exif = Buffer.concat([Buffer.from('II*\0\x08\0\0\0\0\0\0\0\0\0', 'latin1'), Buffer.from(secret)])
 function jpgWithExif(jpg: Buffer) {
   const body = Buffer.concat([Buffer.from('Exif\0\0', 'latin1'), exif])
@@ -31,7 +31,7 @@ function pngWithExif(png: Buffer) {
   chunk.writeUInt32BE(exif.length, 0)
   body.copy(chunk, 4)
   chunk.writeUInt32BE(crc32(body), body.length + 4)
-  return Buffer.concat([png.subarray(0, 33), chunk, png.subarray(33)]) // dopo IHDR
+  return Buffer.concat([png.subarray(0, 33), chunk, png.subarray(33)]) // after IHDR
 }
 async function run(page: Page, slug: string, action: string, name: string, buffer: Buffer, format?: string) {
   await page.goto(`/it/${slug}`)
@@ -52,17 +52,17 @@ const source = async (page: Page, type: 'jpeg' | 'png') => {
 }
 
 for (const format of ['JPG', 'PNG', 'WebP', 'AVIF']) {
-  test(`Converti in ${format}: EXIF e GPS non passano`, async ({ page }) => {
+  test(`Convert to ${format}: EXIF and GPS don't get through`, async ({ page }) => {
     const out = await run(page, 'converti-immagine', 'Converti', 'foto.jpg', await source(page, 'jpeg'), format)
     expect(out.includes(secret)).toBe(false)
   })
 }
-test('Comprimi un JPG: EXIF e GPS non passano', async ({ page }) => {
+test('Compress a JPG: EXIF and GPS do not get through', async ({ page }) => {
   const out = await run(page, 'comprimi-immagine', 'Comprimi', 'foto.jpg', await source(page, 'jpeg'))
   expect(out.includes(secret)).toBe(false)
 })
-// le FAQ di Comprimi lo dicono: se cambia, vanno riscritte
-test('Comprimi un PNG: i metadati restano', async ({ page }) => {
+// the Compress FAQ says so: if this changes, rewrite it
+test('Compress a PNG: metadata stays', async ({ page }) => {
   const out = await run(page, 'comprimi-immagine', 'Comprimi', 'foto.png', await source(page, 'png'))
   expect(out.includes(secret)).toBe(true)
 })

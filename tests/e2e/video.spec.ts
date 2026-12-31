@@ -7,7 +7,7 @@ const open = async (page: Page, slug: string, fixture?: string) => {
   await page.waitForSelector('html[data-ready]')
   if (fixture) await page.locator('input[type=file]').setInputFiles(`tests/fixtures/${fixture}`)
 }
-/** Durata, misure e peso del risultato, letti dal browser. */
+/** Duration, size and weight of the result, as read by the browser. */
 async function result(page: Page, name: string) {
   const link = page.getByRole('link', { name: `Scarica ${name}` })
   await expect(link).toBeVisible({ timeout: 30_000 })
@@ -25,7 +25,7 @@ const narrow = async (page: Page) => {
   await page.setViewportSize({ width: 320, height: 700 })
 }
 
-test('MP4 in WebM e in MKV, anche senza audio: la durata resta', async ({ page }) => {
+test('MP4 to WebM and MKV, also without audio: duration is kept', async ({ page }) => {
   await narrow(page)
   await open(page, 'converti-video', 'video.mp4')
   await axe(page)
@@ -42,19 +42,19 @@ test('MP4 in WebM e in MKV, anche senza audio: la durata resta', async ({ page }
   expect(out.width).toBe(320)
 })
 
-test('codec non leggibile e AVI: messaggio di formato non supportato', async ({ page }) => {
-  await open(page, 'converti-video', 'vecchio.avi')
-  await expect(page.getByRole('alert')).toContainText('non accetta: vecchio.avi')
-  for (const file of ['codec.mp4', 'vecchio.avi']) {
+test('unreadable codec and AVI: unsupported format message', async ({ page }) => {
+  await open(page, 'converti-video', 'old.avi')
+  await expect(page.getByRole('alert')).toContainText('non accetta: old.avi')
+  for (const file of ['codec.mp4', 'old.avi']) {
     await open(page, 'converti-video')
-    // anche l'AVI con l'estensione cambiata
+    // also the AVI with a changed extension
     await page.locator('input[type=file]').setInputFiles({ name: 'prova.mp4', mimeType: 'video/mp4', buffer: readFileSync(`tests/fixtures/${file}`) })
     await page.getByRole('button', { name: 'Converti' }).click()
     await expect(page.getByRole('alert')).toContainText('non è supportato')
   }
 })
 
-test('comprimi: sta nella dimensione chiesta; una impossibile si segnala subito', async ({ page }) => {
+test('compress: fits the requested size; an impossible one is reported right away', async ({ page }) => {
   await narrow(page)
   await open(page, 'comprimi-video', 'video.mp4')
   await axe(page)
@@ -70,7 +70,7 @@ test('comprimi: sta nella dimensione chiesta; una impossibile si segnala subito'
   expect(Math.abs(out.duration - 4)).toBeLessThan(0.1)
 })
 
-test('taglia da 1 a 3 secondi, da tastiera', async ({ page }) => {
+test('trim from 1 to 3 seconds, from the keyboard', async ({ page }) => {
   await narrow(page)
   await open(page, 'taglia-video', 'video.mp4')
   const start = page.getByRole('spinbutton', { name: 'Inizio (secondi)' })
@@ -90,14 +90,14 @@ test('taglia da 1 a 3 secondi, da tastiera', async ({ page }) => {
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
 })
 
-test('i temporanei di schede chiuse si cancellano, quelli di una scheda aperta no', async ({ page, context }) => {
+test('temporary files of closed tabs are deleted, those of an open tab are not', async ({ page, context }) => {
   await open(page, 'converti-video')
-  test.skip(await page.evaluate(() => navigator.storage.getDirectory().then(() => false, () => true)), 'browser senza spazio privato')
+  test.skip(await page.evaluate(() => navigator.storage.getDirectory().then(() => false, () => true)), 'browser without private storage')
   await page.evaluate(async () => {
-    await new Promise<void>((ok) => { void navigator.locks.request('tmp-aperta', () => { ok(); return new Promise(() => {}) }) }) // come nel sito: prima il lock, poi il file
+    await new Promise<void>((ok) => { void navigator.locks.request('tmp-open', () => { ok(); return new Promise(() => {}) }) }) // as on the site: lock first, then the file
     const dir = await (await navigator.storage.getDirectory()).getDirectoryHandle('temp', { create: true })
-    await dir.getFileHandle('chiusa_1.mp4', { create: true })
-    await dir.getFileHandle('aperta_1.mp4', { create: true })
+    await dir.getFileHandle('closed_1.mp4', { create: true })
+    await dir.getFileHandle('open_1.mp4', { create: true })
   })
   const other = await context.newPage()
   await open(other, 'converti-video')
@@ -106,12 +106,12 @@ test('i temporanei di schede chiuse si cancellano, quelli di una scheda aperta n
     const names: string[] = []
     for await (const name of (dir as any).keys()) names.push(name)
     return names
-  })).toEqual(['aperta_1.mp4'])
+  })).toEqual(['open_1.mp4'])
 })
 
-test.describe('senza spazio privato (Safari in navigazione privata)', () => {
+test.describe('without private storage (Safari in private browsing)', () => {
   test.use({ serviceWorkers: 'block' })
-  test('il video si converte in memoria', async ({ page }) => {
+  test('the video is converted in memory', async ({ page }) => {
     let patched = false
     await page.route(/\/assets\/worker-[^/]*\.js$/, async (route) => {
       const response = await route.fetch()

@@ -7,17 +7,17 @@ const run = async (page: Page, id: string, abortAfter?: number): Promise<Result>
   return page.evaluate(([i, a]) => (window as any).run(i, a), [id, abortAfter] as const)
 }
 
-test('avanzamento in ordine e file restituiti', async ({ page }) => {
+test('progress in order and files returned', async ({ page }) => {
   expect(await run(page, 'echo')).toEqual({ stages: ['reading', 'processing', 'saving'], names: ['ok-a.txt'], text: 'ciao' })
 })
 
-test('il codice di un ToolError resta, gli altri errori diventano unknown', async ({ page }) => {
+test('a ToolError code is kept, other errors become unknown', async ({ page }) => {
   expect(await run(page, 'unreadable')).toMatchObject({ error: 'ToolError', code: 'unreadable' })
   expect(await run(page, 'crash')).toMatchObject({ error: 'ToolError', code: 'unknown' })
   expect(await run(page, 'non-esiste')).toMatchObject({ error: 'ToolError', code: 'unknown' })
 })
 
-test('annullare ferma subito anche un lavoro bloccato', async ({ page }) => {
+test('cancel stops even a stuck job right away', async ({ page }) => {
   const r = await run(page, 'forever', 300)
   expect(r.error).toBe('AbortError')
   expect(r.ms).toBeLessThan(200)

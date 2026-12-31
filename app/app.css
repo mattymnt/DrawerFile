@@ -1,6 +1,6 @@
 @import 'tailwindcss';
 
-/* Stile B "Cassettiera": un colore pieno per categoria, il resto in bianco e inchiostro. */
+/* Style B "Cassettiera" (chest of drawers): one solid color per category, the rest in white and ink. */
 @font-face { font-family: Gabarito; src: url(/fonts/gabarito.woff2) format('woff2'); font-weight: 400 900; font-display: swap; }
 @font-face { font-family: Figtree; src: url(/fonts/figtree.woff2) format('woff2'); font-weight: 300 900; font-display: swap; }
 
@@ -50,7 +50,7 @@
   .chip[aria-pressed='true'], .chip:has(:checked) { background: var(--ink); color: var(--bg); }
   .chip:has(:focus-visible) { outline: 3px solid var(--focus); outline-offset: 3px; }
 
-  /* i blocchi colorati restano chiari anche nel tema scuro: testo e focus sempre inchiostro */
+  /* colored blocks stay light in the dark theme too: text and focus are always ink */
   .drawer { background: var(--c); color: #17171c; border-radius: 24px; padding: 20px; --focus: #17171c; }
   .panel { --focus: #1d4ed8; background: var(--surface); color: var(--ink); border-radius: 12px; padding: 20px; }
   :root[data-theme='dark'] .panel { --focus: #9cc8ff; }

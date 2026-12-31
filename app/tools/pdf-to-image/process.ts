@@ -6,10 +6,10 @@ import { parsePages } from './pages'
 import type { Options } from './Tool'
 
 const DPI = 150
-// font, mappe dei caratteri e decoder: copiati da scripts/postbuild.ts, in sviluppo presi dal pacchetto
+// fonts, character maps and decoders: copied by scripts/postbuild.ts, in development taken from the package
 const data = import.meta.env.DEV ? '/node_modules/pdfjs-dist/' : `/pdfjs-${version}/`
 
-// quelle di pdf.js usano la pagina, che in un worker non c'è
+// pdf.js's own ones use the page, which a worker doesn't have
 class CanvasFactory {
   create(width: number, height: number) {
     const canvas = new OffscreenCanvas(width, height)
@@ -26,7 +26,7 @@ class CanvasFactory {
     return canvas.getContext('2d', { alpha: false })!
   }
 }
-// shortcut: i filtri SVG (curve di trasferimento, rare) si saltano: nel worker non esistono
+// shortcut: SVG filters (transfer curves, rare) are skipped: they don't exist in the worker
 class FilterFactory {
   addFilter = () => 'none'
   addHCMFilter = () => 'none'
@@ -47,10 +47,10 @@ const process: ProcessFn<Options> = async ([file], { pages }, onProgress) => {
     data: new Uint8Array(await file.arrayBuffer()),
     CanvasFactory,
     FilterFactory,
-    ownerDocument: self as unknown as Document, // per i font bastano self.fonts
+    ownerDocument: self as unknown as Document, // self.fonts is enough for fonts
     disableFontFace: false,
-    useSystemFonts: true, // i Liberation di pdf.js sono GPL: per Arial e simili si usano quelli del dispositivo
-    useWorkerFetch: true, // senza, pdf.js guarda document.baseURI
+    useSystemFonts: true, // pdf.js's Liberation fonts are GPL: for Arial and similar the device's fonts are used
+    useWorkerFetch: true, // without it, pdf.js looks at document.baseURI
     cMapUrl: `${data}cmaps/`,
     standardFontDataUrl: `${data}standard_fonts/`,
     wasmUrl: `${data}wasm/`,
@@ -73,7 +73,7 @@ const process: ProcessFn<Options> = async ([file], { pages }, onProgress) => {
     out.push({
       name: doc.numPages > 1 ? name.replace(/\.jpg$/, `-${String(number).padStart(digits, '0')}.jpg`) : name,
       blob: await canvas.convertToBlob({ type: 'image/jpeg', quality: 0.9 }),
-      from: i ? 0 : file.size, // più risultati da un solo file: il peso di partenza conta una volta
+      from: i ? 0 : file.size, // several results from a single file: the starting size counts once
     })
     page.cleanup()
   }

@@ -6,7 +6,7 @@ import type { Lang } from '../core/types'
 const order = ['system', 'light', 'dark'] as const
 const names = { system: 'themeSystem', light: 'themeLight', dark: 'themeDark' } as const
 
-/** Eseguito nell'head prima del primo disegno, per evitare il lampo del tema sbagliato. */
+/** Runs in the head before first paint, to avoid a flash of the wrong theme. */
 export const themeScript = "try{var t=localStorage.theme;if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}"
 
 export function ThemeToggle({ lang }: { lang: Lang }) {
@@ -17,7 +17,7 @@ export function ThemeToggle({ lang }: { lang: Lang }) {
     setTheme(value)
     if (value === 'system') delete document.documentElement.dataset.theme
     else document.documentElement.dataset.theme = value
-    try { localStorage.theme = value } catch { /* memoria bloccata: vale solo per ora */ }
+    try { localStorage.theme = value } catch { /* storage blocked: only lasts for now */ }
   }
   return (
     <button type="button" className="btn" onClick={next}>

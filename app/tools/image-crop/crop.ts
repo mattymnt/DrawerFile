@@ -2,14 +2,14 @@ import { ratios } from '../image-resize/Tool'
 
 export const formats = ['free', ...ratios] as const
 export type Format = (typeof formats)[number]
-/** Frazioni (0-1) dell'immagine già ruotata: non dipendono dalle misure dell'anteprima. */
+/** Fractions (0-1) of the already rotated image: independent of the preview size. */
 export type Box = { x: number; y: number; w: number; h: number }
 export type Corner = 'nw' | 'ne' | 'sw' | 'se'
 export const MIN = 0.02
 
 const clamp = (v: number, min: number, max: number) => Math.min(Math.max(v, min), max)
 
-/** Rapporto larghezza/altezza del riquadro espresso in frazioni; null = libero. */
+/** Width/height ratio of the box expressed in fractions; null = free. */
 export function lockOf(width: number, height: number, format: Format): number | null {
   if (format === 'free') return null
   const [a, b] = format.split(':').map(Number)
@@ -26,7 +26,7 @@ export function initialBox(width: number, height: number, format: Format): Box {
 export const move = (box: Box, dx: number, dy: number): Box =>
   ({ ...box, x: clamp(box.x + dx, 0, 1 - box.w), y: clamp(box.y + dy, 0, 1 - box.h) })
 
-/** Trascina un angolo: quello opposto resta fermo. */
+/** Drag a corner: the opposite one stays fixed. */
 export function resize(box: Box, corner: Corner, dx: number, dy: number, k: number | null): Box {
   const left = corner[1] === 'w'
   const top = corner[0] === 'n'
@@ -44,7 +44,7 @@ export function resize(box: Box, corner: Corner, dx: number, dy: number, k: numb
   return { x: left ? box.x + box.w - w : box.x, y: top ? box.y + box.h - h : box.y, w, h }
 }
 
-/** Misura scelta dal cursore: il riquadro si sposta quanto serve per starci. */
+/** Size chosen with the slider: the box moves as much as needed to fit. */
 export function setSize(box: Box, side: 'w' | 'h', value: number, k: number | null): Box {
   let w = side === 'w' ? value : k === null ? box.w : value * k
   let h = side === 'h' ? value : k === null ? box.h : value / k
@@ -62,7 +62,7 @@ export function toPixels(box: Box, width: number, height: number) {
   return { x, y, width: clamp(Math.round(box.w * width), 1, width - x), height: clamp(Math.round(box.h * height), 1, height - y) }
 }
 
-/** Disegna l'immagine ruotata di `turns` quarti di giro in senso orario, ridimensionando il canvas. */
+/** Draws the image rotated by `turns` clockwise quarter turns, resizing the canvas. */
 export function drawTurned(canvas: HTMLCanvasElement | OffscreenCanvas, source: CanvasImageSource, width: number, height: number, turns: number) {
   const side = turns % 2 === 1
   canvas.width = side ? height : width

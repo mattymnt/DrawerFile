@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { t } from '../core/i18n'
 import type { Lang } from '../core/types'
 
-/** Prima/dopo sovrapposti; il cursore è un range nativo, quindi va anche da tastiera. */
+/** Before/after on top of each other; the slider is a native range, so it works from the keyboard too. */
 export function Compare({ before, after, name, lang }: { before: string; after: string; name: string; lang: Lang }) {
   const [split, setSplit] = useState(50)
   return (

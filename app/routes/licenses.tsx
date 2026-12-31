@@ -2,7 +2,7 @@ import { useLocation, type MetaFunction } from 'react-router'
 import { Page } from '../components/Layout'
 import { langFromPath, langs, licensesPath, t } from '../core/i18n'
 
-/** Scritto da vite.config.ts leggendo package-lock.json. */
+/** Written by vite.config.ts from package-lock.json. */
 declare const __DEPENDENCIES__: { name: string; version: string; license: string }[]
 
 const components = [

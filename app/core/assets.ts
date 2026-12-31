@@ -1,12 +1,12 @@
-// Motori e modelli troppo grandi per un file solo: scripts/postbuild.ts li pubblica a parti in /parts/<sha256>.
-// Qui si scaricano, si controllano e si salvano per l'uso offline (stessa cache dei motori del service worker).
+// Engines and models too big for a single file: scripts/postbuild.ts publishes them in parts in /parts/<sha256>.
+// Here they are downloaded, checked and saved for offline use (same cache as the service worker engines).
 import { ToolError, type OnProgress } from './types'
 
-/** Scritto da vite.config.ts durante la build. */
+/** Written by vite.config.ts during the build. */
 declare const __ASSETS__: Record<string, { sha256: string; size: number }[]>
 
 const urlOf = (part: { sha256: string }) => `/parts/${part.sha256}`
-// se il browser nega la cache si scarica ogni volta
+// if the browser denies the cache, download every time
 const openCache = () => caches.open('engines').catch(() => undefined)
 
 export const assetSize = (id: string) => __ASSETS__[id].reduce((sum, part) => sum + part.size, 0)
@@ -26,7 +26,7 @@ export async function loadAsset(id: string, onProgress: OnProgress): Promise<Arr
     const part = bytes.subarray(offset, offset + size)
     const saved = await cache?.match(url)
     try {
-      // no-store: una parte alterata non deve tornare dalla cache HTTP al tentativo dopo
+      // no-store: an altered part must not come back from the HTTP cache on the next attempt
       const response = saved ?? await fetch(url, { cache: 'no-store' })
       if (!response.ok) throw new Error(`${url}: ${response.status}`)
       const reader = response.body!.getReader()
@@ -36,13 +36,13 @@ export async function loadAsset(id: string, onProgress: OnProgress): Promise<Arr
         onProgress({ stage: 'loading', ratio: (offset + read) / bytes.length })
       }
       const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', part))
-      if (Array.from(hash, (b) => b.toString(16).padStart(2, '0')).join('') !== sha256) throw new Error(`${url}: contenuto alterato`)
+      if (Array.from(hash, (b) => b.toString(16).padStart(2, '0')).join('') !== sha256) throw new Error(`${url}: altered content`)
     } catch (error) {
       console.error(error)
       if (saved) await cache!.delete(url)
       throw new ToolError('download')
     }
-    // disco pieno: si continua senza salvare
+    // disk full: go on without saving
     if (!saved) await cache?.put(url, new Response(part)).catch(() => {})
     offset += size
   }

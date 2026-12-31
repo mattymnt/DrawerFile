@@ -33,18 +33,18 @@ export default function Home() {
   const load = (next: File[]) => { setPendingFiles(next); flushSync(() => setFiles(next)) }
   const drop = (next: File[]) => {
     load(next)
-    // si scorre solo se il primo strumento non si vede già per intero: altrimenti sembra uno scatto a caso
+    // scroll only if the first tool is not already fully visible: otherwise it looks like a random jump
     const first = results.current?.parentElement?.querySelector('.card')
     if (!first || first.getBoundingClientRect().bottom <= innerHeight) return
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches
     results.current?.scrollIntoView({ behavior: still ? 'auto' : 'smooth' })
   }
-  // la X sparisce insieme al file: il focus passa agli strumenti
+  // the X disappears with the file: focus moves to the tools
   const clear = () => { load([]); results.current?.focus({ preventScroll: true }) }
 
   const matching = searchTools(lang, query, files.length ? toolsForFiles(files, tools) : tools)
     .filter((tool) => !category || tool.category === category)
-  // solo le categorie che hanno almeno uno strumento
+  // only categories with at least one tool
   const available = categories.filter((c) => tools.some((tool) => tool.category === c))
 
   return (

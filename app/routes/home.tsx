@@ -33,6 +33,9 @@ export default function Home() {
   const load = (next: File[]) => { setPendingFiles(next); flushSync(() => setFiles(next)) }
   const drop = (next: File[]) => {
     load(next)
+    // si scorre solo se il primo strumento non si vede già per intero: altrimenti sembra uno scatto a caso
+    const first = results.current?.parentElement?.querySelector('.card')
+    if (!first || first.getBoundingClientRect().bottom <= innerHeight) return
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches
     results.current?.scrollIntoView({ behavior: still ? 'auto' : 'smooth' })
   }

@@ -75,3 +75,12 @@ test('il titolo dentro la scheda non ha un riquadro suo', async ({ page }) => {
   await expect(title).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
   await expect(title).toHaveCSS('padding-top', '0px')
 })
+
+test('se gli strumenti si vedono già, la pagina non scorre', async ({ page }) => {
+  await page.setViewportSize({ width: 1920, height: 945 })
+  await open(page)
+  await page.locator('input[type=file]').setInputFiles('tests/fixtures/rosso.heic')
+  await expect(card(page)).toBeInViewport({ ratio: 1 })
+  await page.waitForTimeout(600) // il tempo di uno scorrimento morbido, se partisse
+  expect(await page.evaluate(() => scrollY)).toBe(0)
+})

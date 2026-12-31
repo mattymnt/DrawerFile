@@ -215,8 +215,8 @@ Approvate il 2026-12-30. L'ordine è quello di esecuzione.
 
 ### Task 27: dire che i metadati spariscono
 
-- [ ] FAQ IT ed EN in Converti e Comprimi: posizione GPS e altri metadati non passano nel risultato. Prima verificarlo per ogni formato di uscita (PNG compresso compreso).
-- [ ] Test: un JPG con EXIF/GPS esce senza. Commit.
+- [x] FAQ IT ed EN in Converti e Comprimi: posizione GPS e altri metadati non passano nel risultato. Prima verificarlo per ogni formato di uscita (PNG compresso compreso).
+- [x] Test: un JPG con EXIF/GPS esce senza. Commit.
 
 ### Task 28: passo successivo dopo il risultato
 

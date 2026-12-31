@@ -15,6 +15,7 @@ const meta: ToolMeta = {
       faq: [
         { q: 'Cambiano formato o dimensioni?', a: 'No. Cambia solo il peso del file.' },
         { q: 'I PNG perdono qualità?', a: 'No. I PNG vengono compressi senza perdita: il livello scelto vale per gli altri formati.' },
+        { q: 'La posizione GPS resta nella foto?', a: 'In JPG, WebP e AVIF compressi no: posizione e altri metadati spariscono. Restano invece nei PNG e nei file già ottimizzati, dove ti ridiamo l’originale.' },
       ],
       keywords: ['foto', 'ridurre peso', 'ottimizza', 'kb', 'compressione'],
     },
@@ -27,6 +28,7 @@ const meta: ToolMeta = {
       faq: [
         { q: 'Do format or dimensions change?', a: 'No. Only the file weight changes.' },
         { q: 'Do PNGs lose quality?', a: 'No. PNGs are compressed without loss: the chosen level applies to the other formats.' },
+        { q: 'Is the GPS location kept in the photo?', a: 'Not in compressed JPG, WebP and AVIF files: location and other metadata are removed. They are kept in PNGs and in already optimized files, where you get the original back.' },
       ],
       keywords: ['photo', 'reduce size', 'optimize', 'kb', 'compression'],
     },

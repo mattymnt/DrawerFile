@@ -9,6 +9,9 @@ import type { Options } from './Tool'
 const SIZE = 320 // ingresso di U²-Netp
 const MEAN = [0.485, 0.456, 0.406]
 const STD = [0.229, 0.224, 0.225]
+// sotto LOW è sfondo, sopra HIGH soggetto: taglia aloni e bordi sfumati
+const LOW = 0.4 * 255
+const HIGH = 0.8 * 255
 
 /** Stessa preparazione di rembg: diviso per il massimo, poi normalizzato, un piano per colore. */
 async function toTensor(image: ImageData) {
@@ -38,6 +41,18 @@ function toMask(prediction: Float32Array) {
   return canvas
 }
 
+/** Maschera alla misura della foto, con i bordi resi più netti: va fatto dopo l'ingrandimento. */
+function sharpMask(small: OffscreenCanvas, width: number, height: number) {
+  const ctx = new OffscreenCanvas(width, height).getContext('2d', { willReadFrequently: true })!
+  ctx.imageSmoothingQuality = 'high'
+  ctx.drawImage(small, 0, 0, width, height)
+  const mask = ctx.getImageData(0, 0, width, height)
+  // l'array tiene il risultato tra 0 e 255
+  for (let i = 3; i < mask.data.length; i += 4) mask.data[i] = ((mask.data[i] - LOW) * 255) / (HIGH - LOW)
+  ctx.putImageData(mask, 0, 0)
+  return ctx.canvas
+}
+
 async function cutOut(session: ort.InferenceSession, image: ImageData, color: string): Promise<Blob> {
   const output = await session.run({ [session.inputNames[0]]: await toTensor(image) })
   const canvas = new OffscreenCanvas(image.width, image.height)
@@ -45,8 +60,8 @@ async function cutOut(session: ort.InferenceSession, image: ImageData, color: st
   ctx.putImageData(image, 0, 0)
   // moltiplica per la maschera: la trasparenza che c'era già resta
   ctx.globalCompositeOperation = 'destination-in'
-  ctx.imageSmoothingQuality = 'high'
-  ctx.drawImage(toMask(output[session.outputNames[0]].data as Float32Array), 0, 0, image.width, image.height)
+  const mask = toMask(output[session.outputNames[0]].data as Float32Array)
+  ctx.drawImage(sharpMask(mask, image.width, image.height), 0, 0)
   if (color) {
     ctx.globalCompositeOperation = 'destination-over'
     ctx.fillStyle = color

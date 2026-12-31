@@ -59,6 +59,14 @@ export function splitParts(file: Buffer) {
 export const assetManifest = () => Object.fromEntries(Object.entries(BIG_FILES).map(([id, path]) =>
   [id, splitParts(readFileSync(path)).map(({ sha256, size }) => ({ sha256, size }))]))
 
+const SITE = 'https://drawerfile.pages.dev'
+/** Le pagine /it e /en prerenderizzate, con la barra finale come le serve Cloudflare. */
+export function sitemap(paths: string[]) {
+  const urls = paths.filter((p) => /^\/(it|en)\/(.*\/)?index\.html$/.test(p)).sort()
+    .map((p) => `<url><loc>${SITE}${p.replace(/index\.html$/, '')}</loc></url>`)
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('\n')}\n</urlset>\n`
+}
+
 const PRECACHE_MAX = 512 * 1024
 /** Struttura del sito (salvata alla prima visita) e motori (salvati al primo uso), come indirizzi pubblici. */
 export function splitFiles(files: { path: string; size: number }[]) {
@@ -119,6 +127,8 @@ function main() {
 
   const files = readdirSync(root, { recursive: true, withFileTypes: true }).filter((f) => f.isFile()).map((f) => join(f.parentPath, f.name))
   for (const path of files.filter((f) => f.endsWith('.html'))) writeFileSync(path, addCsp(readFileSync(path, 'utf8')))
+  writeFileSync(join(root, 'sitemap.xml'), sitemap(files.map((path) => `/${relative(root, path).replaceAll('\\', '/')}`)))
+
   const big = tooBig(files.map((path) => ({ path, size: statSync(path).size })))
   if (big.length) throw new Error(`File oltre 25 MiB: ${big.join(', ')}`)
 

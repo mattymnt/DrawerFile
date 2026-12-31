@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { expect, test } from 'vitest'
-import { addCsp, isForbidden, MAX_BYTES, splitFiles, splitParts, tooBig } from './postbuild'
+import { addCsp, isForbidden, MAX_BYTES, splitFiles, splitParts, tooBig, sitemap } from './postbuild'
 
 test('la CSP contiene gli hash dei soli script in linea e precede tutti gli script', () => {
   const html = '<html><head><meta charSet="utf-8"/><script>a("$&")</script><script type="module" src="/x.js"></script></head><body><script type="module">b()</script></body></html>'
@@ -37,4 +37,9 @@ test('file grandi: parti da 20 MiB al massimo, ognuna con il suo SHA-256', () =>
   const parts = splitParts(Buffer.alloc(MAX_BYTES + 1, 'a'))
   expect(parts.map((p) => p.size)).toEqual([20 * 1024 * 1024, MAX_BYTES + 1 - 20 * 1024 * 1024])
   expect(parts[1].sha256).toBe(createHash('sha256').update('a'.repeat(parts[1].size)).digest('hex'))
+})
+
+test('sitemap: solo le pagine it e en, con la barra finale', () => {
+  const xml = sitemap(['/index.html', '/404.html', '/it/index.html', '/en/privacy/index.html', '/assets/a.js'])
+  expect([...xml.matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => m[1])).toEqual(['https://drawerfile.pages.dev/en/privacy/', 'https://drawerfile.pages.dev/it/'])
 })

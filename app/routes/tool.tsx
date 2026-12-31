@@ -11,7 +11,7 @@ import { getTool, toolsForFiles } from '../core/registry'
 import { runTool } from '../core/runner'
 import { getPendingFiles, setPendingFiles } from '../core/session'
 import { getToolUI } from '../core/tool-ui'
-import { ToolError, type ErrorCode, type Lang, type Note, type ToolMeta } from '../core/types'
+import { ToolError, type ErrorCode, type FileFailure, type Lang, type Note, type ToolMeta } from '../core/types'
 
 export const meta: MetaFunction = ({ location, params }) => {
   const lang = langFromPath(location.pathname)
@@ -32,7 +32,7 @@ type Pair = { before: string; after: string; name: string }
 type State =
   | { step: 'ready'; error?: { code: ErrorCode; file?: string } }
   | { step: 'busy'; ratio: number | null }
-  | { step: 'done'; links: ResultFile[]; zip?: string; pair?: Pair }
+  | { step: 'done'; links: ResultFile[]; failed: FileFailure[]; before: number; zip?: string; pair?: Pair }
 
 export default function ToolRoute() {
   const { slug } = useParams()
@@ -87,10 +87,13 @@ function Workspace({ tool, lang }: { tool: ToolMeta; lang: Lang }) {
     const controller = (job.current = new AbortController())
     setState({ step: 'busy', ratio: null })
     try {
-      const out = await runTool(tool.id, files, options, {
+      const results = await runTool(tool.id, files, options, {
         signal: controller.signal,
         onProgress: (p) => setState({ step: 'busy', ratio: p.ratio }),
       })
+      // i risultati sono nello stesso ordine dei file scelti
+      const out = results.flatMap((r, i) => ('error' in r ? [] : [{ ...r, source: files[i] }]))
+      const failed = results.filter((r) => 'error' in r)
       const names = uniqueNames(out.map((f) => f.name))
       const links = out.map((f, i) => ({ name: names[i], size: f.blob.size, url: URL.createObjectURL(f.blob), note: f.note }))
       // se la memoria non basta per lo ZIP, i singoli file restano da scaricare
@@ -99,8 +102,8 @@ function Workspace({ tool, lang }: { tool: ToolMeta; lang: Lang }) {
         : undefined
       // shortcut: confronto solo sul primo file cambiato; un selettore se servirà vederli tutti
       const i = ui.compare ? out.findIndex((f) => !f.note) : -1
-      const pair = i < 0 ? undefined : { before: URL.createObjectURL(files[i]), after: links[i].url, name: links[i].name }
-      setState({ step: 'done', links, zip, pair })
+      const pair = i < 0 ? undefined : { before: URL.createObjectURL(out[i].source), after: links[i].url, name: links[i].name }
+      setState({ step: 'done', links, failed, before: out.reduce((n, f) => n + f.source.size, 0), zip, pair })
     } catch (error) {
       setState({ step: 'ready', error: (error as Error).name === 'AbortError' ? undefined : error instanceof ToolError ? { code: error.code, file: error.file } : { code: 'unknown' } })
     }
@@ -108,7 +111,6 @@ function Workspace({ tool, lang }: { tool: ToolMeta; lang: Lang }) {
 
   const pair = state.step === 'done' ? state.pair : undefined
   const large = 'h-56 w-full'
-  const before = files.reduce((n, f) => n + f.size, 0)
   return (
     <>
       <div className="drawer enter" style={{ ['--c' as string]: `var(--${tool.category})` }}>
@@ -138,7 +140,15 @@ function Workspace({ tool, lang }: { tool: ToolMeta; lang: Lang }) {
               {state.step === 'done' ? (
                 <div className="enter grid content-start gap-3">
                   <h2 ref={doneTitle} tabIndex={-1} className="flex items-center gap-2"><Check aria-hidden strokeWidth={3} />{t(lang, 'done')}</h2>
-                  <p className="tabular-nums">{formatSize(before, lang)} → {formatSize(state.links.reduce((n, l) => n + l.size, 0), lang)}</p>
+                  <p className="tabular-nums">{formatSize(state.before, lang)} → {formatSize(state.links.reduce((n, l) => n + l.size, 0), lang)}</p>
+                  {state.failed.length > 0 && (
+                    <div role="alert" className="grid gap-1 text-(--danger)">
+                      <p className="flex gap-2 font-semibold"><TriangleAlert aria-hidden className="flex-none" />{t(lang, 'failed')} {state.failed.length}</p>
+                      <ul className="grid gap-1 wrap-anywhere">
+                        {state.failed.map((f, i) => <li key={i}>{f.name}: {t(lang, errorText[f.error] ?? 'errUnknown')}</li>)}
+                      </ul>
+                    </div>
+                  )}
                   {state.zip && <a className="btn btn-solid" href={state.zip} download="files.zip"><Download size={18} aria-hidden />{t(lang, 'downloadAll')}</a>}
                   {state.links.length > 1 && !state.zip && <p>{t(lang, 'zipFailed')}</p>}
                   {state.links.length === 1 && !pair && <Picture src={state.links[0].url} alt={`${t(lang, 'preview')} ${state.links[0].name}`} className={large} />}

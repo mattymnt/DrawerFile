@@ -30,7 +30,7 @@ export function Preview({ file, heic, ...box }: { file: File; heic?: boolean; al
     }
     setSrc(undefined)
     if (/\.hei[cf]$/i.test(file.name)) {
-      if (heic) runTool('image-resize', [file], small, { signal: job.signal, onProgress: () => {} }).then(([out]) => show(out.blob), () => show())
+      if (heic) runTool('image-resize', [file], small, { signal: job.signal, onProgress: () => {} }).then(([out]) => show('blob' in out ? out.blob : undefined), () => show())
       else show()
     } else show(!file.type || file.type.startsWith('image/') ? file : undefined)
     return () => { job.abort(); URL.revokeObjectURL(url) }

@@ -14,8 +14,10 @@ export class ToolError extends Error {
 
 export type Note = 'alreadyOptimized' | 'firstFrame'
 export interface OutputFile { name: string; blob: Blob; note?: Note }
+export interface FileFailure { name: string; error: ErrorCode }
+export type FileResult = OutputFile | FileFailure
 export type OnProgress = (p: { stage: Stage; ratio: number | null }) => void
-export type ProcessFn<O> = (files: File[], options: O, onProgress: OnProgress) => Promise<OutputFile[]>
+export type ProcessFn<O> = (files: File[], options: O, onProgress: OnProgress) => Promise<FileResult[]>
 
 export interface ToolText {
   slug: string

@@ -1,9 +1,9 @@
-import { ToolError, type ErrorCode, type OutputFile, type ProcessFn } from './types'
+import { ToolError, type ErrorCode, type FileResult, type ProcessFn } from './types'
 
 export type Request = { id: string; files: File[]; options: unknown }
 export type Response =
   | { type: 'progress'; progress: Parameters<Parameters<ProcessFn<unknown>>[2]>[0] }
-  | { type: 'done'; files: OutputFile[] }
+  | { type: 'done'; files: FileResult[] }
   | { type: 'error'; code: ErrorCode; file?: string }
 
 type Loaders = Record<string, () => Promise<ProcessFn<any>>>

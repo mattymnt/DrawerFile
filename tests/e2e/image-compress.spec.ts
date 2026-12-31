@@ -100,6 +100,17 @@ test('le animazioni si rifiutano, i PNG animati restano animati', async ({ page 
   expect((await download(page)).bytes.toString('latin1').split('fcTL').length - 1).toBe(3)
 })
 
+test('con un file rotto il confronto usa il file giusto', async ({ page }) => {
+  await open(page)
+  await page.locator('input[type=file]').setInputFiles([
+    { name: 'finta.png', mimeType: 'image/png', buffer: await readFile('tests/fixtures/finta.png') },
+    { name: 'rumore.jpg', mimeType: 'image/jpeg', buffer: await noise(page, 'image/jpeg', 1) },
+  ])
+  await page.getByRole('button', { name: 'Comprimi', exact: true }).click()
+  const before = page.getByRole('img', { name: 'Prima: rumore.jpg' })
+  await expect.poll(() => before.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(200)
+})
+
 test('un file rotto spiega il problema', async ({ page }) => {
   await open(page)
   await compress(page, 'finta.png', await readFile('tests/fixtures/finta.png'))

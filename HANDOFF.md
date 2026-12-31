@@ -24,11 +24,11 @@
 - Animazioni: Comprimi e Ridimensiona le rifiutano (tranne i PNG animati in Comprimi, che restano animati); Converti tiene il primo fotogramma e avvisa.
 - HEIC: i colori Display P3 delle foto iPhone si convertono in sRGB in `app/core/image.ts`, perché libheif non lo fa.
 - Anteprima HEIC: copia piccola creata con `image-resize`, solo per il file mostrato in grande; negli elenchi di più file c'è un'icona.
-- Ogni strumento usa `eachFile` (`app/core/each-file.ts`): avanzamento e nome del file che non va.
+- Ogni strumento usa `eachFile` (`app/core/each-file.ts`): un file che fallisce si salta e si segnala; l'errore generale resta solo se falliscono tutti.
 - Niente download da YouTube; estensione come progetto separato.
 
 **Skill locali** (in `.claude/skills/`, non in git): `emil-design-eng` per le rifiniture, `vercel-react-view-transitions` per il passaggio animato home → tool. Da usare nelle rifiniture dopo il Task 10.
 
-**Aperti:** Con più file, uno rotto ferma tutto il gruppo (il messaggio dice quale): decidere se saltarlo e continuare. Colori HEIC provati con un file creato apposta, non con una vera foto iPhone. Privacy: contatto = alias SimpleLogin inserito; nome mostrato "mattymnt". GitHub: account mattymnt; commit già con indirizzo noreply. Header provati solo sul server locale che imita Cloudflare. Link GitHub e sitemap quando esistono repository e dominio. CI mai eseguita. Prove fatte solo su Edge: mancano Firefox, Safari e telefoni. Percorsi molto lunghi su Windows fanno fallire alcune librerie.
+**Aperti:** Colori HEIC provati con un file creato apposta, non con una vera foto iPhone. Privacy: contatto = alias SimpleLogin inserito; nome mostrato "mattymnt". GitHub: account mattymnt; commit già con indirizzo noreply. Header provati solo sul server locale che imita Cloudflare. Link GitHub e sitemap quando esistono repository e dominio. CI mai eseguita. Prove fatte solo su Edge: mancano Firefox, Safari e telefoni. Percorsi molto lunghi su Windows fanno fallire alcune librerie.
 
 **Come verificare:** `npm run typecheck && npm test && npm run build && npm run test:e2e` (in locale su Edge). Le due build vanno in fila: `npm run build` cancella `build/harness`. Registro dei lavori: `.superpowers/sdd/2026-12-30-suite-tool-locali/progress.md`.

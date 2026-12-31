@@ -4,13 +4,18 @@ import { ToolError } from './types'
 
 const files = [new File(['1'], 'a.png'), new File(['2'], 'b.png')]
 
-test('l’errore dice quale file non va', async () => {
-  const fail = (error: Error) => eachFile(files, () => {}, async (file) => {
-    if (file.name === 'b.png') throw error
-    return { name: file.name, blob: file }
-  })
-  await expect(fail(new ToolError('unreadable'))).rejects.toMatchObject({ code: 'unreadable', file: 'b.png' })
+const run = (bad: string[], error: Error = new ToolError('unreadable')) => eachFile(files, () => {}, async (file) => {
+  if (bad.includes(file.name)) throw error
+  return { name: file.name, blob: file }
+})
+
+test('un file che fallisce non ferma gli altri e resta al suo posto', async () => {
+  expect(await run(['a.png'])).toMatchObject([{ name: 'a.png', error: 'unreadable' }, { name: 'b.png' }])
   const log = vi.spyOn(console, 'error').mockImplementation(() => {})
-  await expect(fail(new TypeError('boom'))).rejects.toMatchObject({ code: 'unknown', file: 'b.png' })
+  expect(await run(['b.png'], new TypeError('boom'))).toMatchObject([{ name: 'a.png' }, { name: 'b.png', error: 'unknown' }])
   expect(log).toHaveBeenCalled()
+})
+
+test('se falliscono tutti è un errore', async () => {
+  await expect(run(['a.png', 'b.png'])).rejects.toMatchObject({ code: 'unreadable', file: 'a.png' })
 })

@@ -79,8 +79,15 @@ test('di un’animazione avvisa che resta un fotogramma', async ({ page }) => {
   await expect(page.getByText('resta solo il primo fotogramma')).toBeVisible()
 })
 
-test('in un gruppo dice quale file è rotto', async ({ page }) => {
-  await convert(page, ['trasparente.png', 'finta.png'])
+test('in un gruppo continua e segnala il file rotto', async ({ page }) => {
+  await convert(page, ['finta.png', 'trasparente.png'])
+  await expect(page.getByRole('alert')).toContainText('finta.png: Non riesco a leggere')
+  expect((await download(page)).name).toBe('trasparente.jpg')
+  await expect(page.getByRole('link', { name: /^Scarica/ })).toHaveCount(1)
+})
+
+test('se falliscono tutti resta l’errore', async ({ page }) => {
+  await convert(page, ['finta.png', 'finta.png'])
   await expect(page.getByRole('alert')).toContainText('finta.png: Non riesco a leggere')
   await expect(page.getByRole('button', { name: 'Converti', exact: true })).toBeFocused()
 })

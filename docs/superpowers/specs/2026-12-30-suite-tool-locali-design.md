@@ -61,7 +61,7 @@ Conseguenze sul progetto:
 | 2 | Comprimi immagine | jSquash | Confronto prima/dopo e dimensione risultante |
 | 3 | Ridimensiona immagine | API del browser | Pixel, percentuale, formati pronti |
 | 4 | Rimuovi sfondo | ONNX Runtime Web + modello AI | Modello U²-Netp, 4,4 MB |
-| 5 | Upscaling immagine | ONNX Runtime Web + Real-ESRGAN general x4v3 | 2x e 4x, elaborazione a riquadri |
+| 5 | Upscaling immagine | ONNX Runtime Web + Real-ESRGAN general x4v3 | **Tolto** (2026-12-31): risultati troppo artificiali |
 | 6 | Converti video | Mediabunny | MP4, WebM, MOV, MKV |
 | 7 | Comprimi video | Mediabunny | Qualità in tre livelli o dimensione desiderata |
 | 8 | Taglia video | Mediabunny | Anteprima con inizio e fine |

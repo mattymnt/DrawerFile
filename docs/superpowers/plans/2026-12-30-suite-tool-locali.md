@@ -317,10 +317,10 @@ export function writableFormats(): Promise<string[]>
 - [ ] `app/tools/image-background/`, con U²-Netp (`u2netp.onnx`, release v0.0.0 di rembg), ingresso 320×320. Uscita PNG trasparente o colore pieno.
 - [ ] Test: dimensioni invariate; angoli trasparenti e centro opaco sulla foto campione; funziona anche senza WebGPU, con avviso sui tempi. Commit.
 
-### Task 24: upscaling immagine
+### Task 24: upscaling immagine (tolto il 2026-12-31: risultati troppo artificiali)
 
-- [x] `app/tools/image-upscale/`. 2x (4x ridotto) e 4x, a riquadri di 256 px con 12 px di margine per lato. **Produces** `tiles(width, height, size, overlap)`.
-- [x] Test: i riquadri coprono ogni pixel; uscita esattamente 2x o 4x; nessuna giuntura visibile su un gradiente (differenza massima 3 su 255); trasparenza conservata; uscita oltre 100 megapixel dà `too-large` prima di iniziare. Commit.
+- [ ] `app/tools/image-upscale/`. 2x (4x ridotto) e 4x, a riquadri di 256 px con 12 px di margine per lato. **Produces** `tiles(width, height, size, overlap)`.
+- [ ] Test: i riquadri coprono ogni pixel; uscita esattamente 2x o 4x; nessuna giuntura visibile su un gradiente (differenza massima 3 su 255); trasparenza conservata; uscita oltre 100 megapixel dà `too-large` prima di iniziare. Commit.
 
 ### Task 25: controllo finale
 

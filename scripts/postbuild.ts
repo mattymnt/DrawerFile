@@ -44,8 +44,6 @@ export function productionDependencies(): Dependency[] {
 /** Motori e modelli per app/core/assets.ts: id → file da pubblicare a parti. */
 const BIG_FILES: Record<string, string> = {
   'ort-wasm': 'node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.wasm', // solo processore
-  'ort-webgpu': 'node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.asyncify.wasm', // scheda video, con riserva processore
-  upscale: 'models/realesr-general-x4v3.onnx', // ingrandisci (scripts/convert-upscale-model.py)
   u2netp: 'models/u2netp.onnx', // rimuovi sfondo (release v0.0.0 di rembg)
 }
 const PART_BYTES = 20 * 1024 * 1024

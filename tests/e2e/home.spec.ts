@@ -119,3 +119,16 @@ test('a search, a category or a file show every matching tool', async ({ page })
   await expect(password).toBeVisible()
   await expect(buttons).toHaveCount(0)
 })
+
+// WebKit seems able to report the first worker as controlling the page while it is still listed as waiting
+for (const [active, shown] of [[false, 0], [true, 1]] as const) {
+  test(`a waiting worker ${active ? 'replacing an active one is' : 'on a first visit is not'} announced as an update`, async ({ page }) => {
+    await page.addInitScript((active) => {
+      navigator.serviceWorker.register = async () => Object.assign(new EventTarget(), { waiting: {}, active: active ? {} : null }) as unknown as ServiceWorkerRegistration
+      Object.defineProperty(navigator.serviceWorker, 'controller', { get: () => ({}) })
+    }, active)
+    await open(page)
+    await page.waitForTimeout(300) // the registration resolves after the page is ready
+    await expect(page.getByRole('button', { name: 'Aggiorna' })).toHaveCount(shown)
+  })
+}

@@ -10,8 +10,8 @@ export function UpdateBanner() {
   useEffect(() => {
     if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return
     navigator.serviceWorker.register('/sw.js').then((reg) => {
-      // no controller means first visit: nothing to update
-      const check = () => { if (reg.waiting && navigator.serviceWorker.controller) setRegistration(reg) }
+      // an update waits behind an active worker; not `controller`: WebKit can set it on the very first visit
+      const check = () => { if (reg.waiting && reg.active) setRegistration(reg) }
       check()
       reg.addEventListener('updatefound', () => reg.installing?.addEventListener('statechange', check))
     }).catch(console.warn) // the site works anyway, only with the network

@@ -10,6 +10,7 @@ const components = [
   ...__DEPENDENCIES__,
   { name: 'U²-Netp (model)', version: '', license: 'Apache-2.0' },
   { name: 'Figtree (font)', version: '', license: 'OFL-1.1' },
+  { name: 'Arimo, Tinos, Cousine (fonts)', version: '', license: 'OFL-1.1' },
   { name: 'Gabarito (font)', version: '', license: 'OFL-1.1' },
 ]
 const content = {

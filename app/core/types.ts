@@ -4,7 +4,7 @@ export type Stage = 'loading' | 'reading' | 'processing' | 'saving'
 export type ErrorCode =
   | 'unreadable' | 'unsupported' | 'encrypted' | 'too-large'
   | 'animated' | 'pages' | 'no-space' | 'no-audio' | 'download' | 'target-too-small' | 'unknown'
-  | 'password-missing' | 'password-wrong' | 'no-images' | 'no-text' | 'letters' | 'redaction' | 'one-file' | 'no-qr-text' | 'password-long'
+  | 'password-missing' | 'password-wrong' | 'no-images' | 'no-text' | 'letters' | 'redaction' | 'one-file' | 'no-qr-text' | 'password-long' | 'protected'
 
 export class ToolError extends Error {
   constructor(public code: ErrorCode, public file?: string) {

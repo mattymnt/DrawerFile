@@ -1,10 +1,10 @@
 // The page is never rewritten (PDFium doing it loses spot colors, clips and shadows): additions are
 // drawn by PDFium on blank pages, and pdf-lib lays those over the original ones.
-import { degrees, PDFDocument, type PDFPage } from 'pdf-lib'
+import { degrees, PDFArray, PDFCheckBox, PDFDocument, PDFHexString, PDFName, PDFRadioGroup, PDFTextField, type PDFEmbeddedPage, type PDFField, type PDFPage, type PDFWidgetAnnotation } from 'pdf-lib'
 import { decodeImage, encodeImage } from '../../core/image'
 import { loadEngine, PdfFile, scratch, type Rect } from '../../core/pdfium'
 import { ToolError } from '../../core/types'
-import { LINE_HEIGHT, type Edit, type Options } from './edits'
+import { isAddition, LINE_HEIGHT, type Addition, type Edit, type Options } from './edits'
 import { fontFile, metrics, missingLetters } from './fonts'
 
 export type EncodedImage = { bytes: Uint8Array; type: 'jpg' | 'png' }
@@ -38,8 +38,73 @@ const TRUETYPE = 2
 
 const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)) as [number, number, number]
 
+const color = (value: unknown) => {
+  if (!(value instanceof PDFArray)) return
+  const parts = value.asArray().map((n) => Math.round(Number(String(n)) * 255))
+  const [r, g, b] = parts.length === 1 ? [parts[0], parts[0], parts[0]] : parts
+  if (parts.length === 1 || parts.length === 3) return `#${[r, g, b].map((v) => v.toString(16).padStart(2, '0')).join('')}`
+}
+
+type Sheet = { width: number; height: number; edits: Addition[] }
+type Look = Sheet & { widget: PDFWidgetAnnotation; turn: number }
+
+/** What a filled text or choice field shows. PDFium leaves it empty, so it is drawn like the additions. */
+function look(widget: PDFWidgetAnnotation, field: PDFField, value: string): Look {
+  const { width: w, height: h } = widget.getRectangle()
+  const marks = widget.getAppearanceCharacteristics()
+  const turn = (((marks?.getRotation() ?? 0) % 360) + 360) % 360
+  const [width, height] = turn === 90 || turn === 270 ? [h, w] : [w, h]
+  const base = { id: '', page: 0 }
+  const edits: Addition[] = []
+  const background = color(marks?.dict.lookup(PDFName.of('BG')))
+  const border = color(marks?.dict.lookup(PDFName.of('BC')))
+  if (background) edits.push({ ...base, kind: 'highlight', color: background, rects: [{ x: 0, y: 0, w: width, h: height }] })
+  if (border) edits.push({ ...base, kind: 'shape', shape: 'rect', color: border, width: 1, from: [0.5, 0.5], to: [width - 0.5, height - 0.5] })
+  const many = field instanceof PDFTextField && field.isMultiline()
+  const asked = Number((widget.getDefaultAppearance() ?? field.acroField.getDefaultAppearance())?.match(/([\d.]+)\s+Tf/)?.[1])
+  // shortcut: size 0 means "fit": taken from the height only, and the text color is always black
+  const size = asked || Math.min(12, height * 0.65)
+  edits.push({ ...base, kind: 'text', x: 2, y: many ? 1 : (height - size * LINE_HEIGHT) / 2, text: value, size, color: '#000000', family: 'sans', bold: false, italic: false })
+  return { widget, turn, width, height, edits }
+}
+
+/** Puts the values in the fields; returns the looks still to be drawn. */
+function fill(doc: PDFDocument, values: (Edit & { kind: 'field' })[]): Look[] {
+  const form = doc.getForm()
+  const looks: Look[] = []
+  for (const { page, annotation, value } of values) {
+    const dict = doc.getPage(page).node.Annots()!.lookup(annotation)
+    const found = form.getFields().flatMap((field) => field.acroField.getWidgets().map((widget) => ({ field, widget })))
+      .find(({ widget }) => widget.dict === dict)
+    if (!found) throw new ToolError('unknown')
+    const { field, widget } = found
+    if (field instanceof PDFCheckBox || field instanceof PDFRadioGroup) {
+      const on = widget.getOnValue() ?? PDFName.of('Yes')
+      if (value) field.acroField.setValue(on)
+      else if (field instanceof PDFCheckBox) field.acroField.setValue(PDFName.of('Off'))
+    } else {
+      field.acroField.dict.set(PDFName.of('V'), PDFHexString.fromText(String(value)))
+      field.acroField.dict.delete(PDFName.of('I')) // the old selection of a list
+      for (const each of field.acroField.getWidgets()) looks.push(look(each, field, String(value)))
+    }
+  }
+  // otherwise readers redraw the fields their own way
+  form.acroForm.dict.delete(PDFName.of('NeedAppearances'))
+  return looks
+}
+
+/** The drawn sheet becomes the widget's appearance, turned like the widget. */
+function dress(doc: PDFDocument, { widget, turn, width, height }: Look, sheet: PDFEmbeddedPage) {
+  const { width: w, height: h } = widget.getRectangle()
+  const place = { 0: [1, 0, 0, 1, 0, 0], 90: [0, 1, -1, 0, height, 0], 180: [-1, 0, 0, -1, width, height], 270: [0, -1, 1, 0, 0, width] }[turn as 0 | 90 | 180 | 270]
+  const appearance = doc.context.flateStream(`q ${place.join(' ')} cm /S Do Q`, {
+    Type: 'XObject', Subtype: 'Form', BBox: [0, 0, w, h], Resources: { XObject: { S: sheet.ref } },
+  })
+  widget.setNormalAppearance(doc.context.register(appearance))
+}
+
 /** One PDF with a sheet for each changed page, fonts stored once. */
-async function draw(sheets: { width: number; height: number; edits: Edit[] }[], fonts: Map<string, Uint8Array>, images: (file: File) => Promise<EncodedImage>) {
+async function draw(sheets: Sheet[], fonts: Map<string, Uint8Array>, images: (file: File) => Promise<EncodedImage>) {
   const engine = await loadEngine()
   const doc = engine.FPDF_CreateNewDocument()
   const loaded = new Map<string, number>()
@@ -134,7 +199,7 @@ async function draw(sheets: { width: number; height: number; edits: Edit[] }[], 
 
 export async function applyEdits(
   bytes: Uint8Array,
-  { edits }: Options,
+  { edits, flatten }: Options,
   loadFont: (name: string) => Promise<Uint8Array>,
   images: (file: File) => Promise<EncodedImage> = encodePicture,
 ): Promise<Uint8Array> {
@@ -142,26 +207,37 @@ export async function applyEdits(
   const source = await PdfFile.open(bytes)
   const locked = source.engine.EPDF_IsEncrypted(source.handle)
   source.close()
-  if (!edits.length) return bytes
+  if (!edits.length && !flatten) return bytes
   if (locked) throw new ToolError('protected') // pdf-lib can't decrypt
 
+  const doc = await PDFDocument.load(bytes, { updateMetadata: false }).catch(() => {
+    throw new ToolError('unreadable')
+  })
+  const values = edits.filter((e) => e.kind === 'field')
+  const looks = values.length ? fill(doc, values) : []
+  const additions = edits.filter(isAddition)
+
   const fonts = new Map<string, Uint8Array>()
-  for (const edit of edits) {
+  for (const edit of [...looks.flatMap((l) => l.edits), ...additions]) {
     if (edit.kind !== 'text') continue
     const name = fontFile(edit)
     if (!fonts.has(name)) fonts.set(name, await loadFont(name))
     if (missingLetters(fonts.get(name)!, edit.text)) throw new ToolError('letters')
   }
 
-  const doc = await PDFDocument.load(bytes, { updateMetadata: false }).catch(() => {
-    throw new ToolError('unreadable')
-  })
-  const pages = [...new Set(edits.map((e) => e.page))].map((index) => {
+  const pages = [...new Set(additions.map((e) => e.page))].map((index) => {
     const page = doc.getPage(index)
-    return { page, ...shown(page), edits: edits.filter((e) => e.page === index) }
+    return { page, ...shown(page), edits: additions.filter((e) => e.page === index) }
   })
-  const drawn = await draw(pages, fonts, images)
-  const sheets = await doc.embedPdf(drawn, pages.map((_, i) => i))
-  pages.forEach(({ page, place }, i) => page.drawPage(sheets[i], place))
+  const all: Sheet[] = [...looks, ...pages]
+  const sheets = all.length ? await doc.embedPdf(await draw(all, fonts, images), all.map((_, i) => i)) : []
+  looks.forEach((each, i) => dress(doc, each, sheets[i]))
+  if (flatten) {
+    // appends the fields' looks to the pages, without rewriting what is there
+    await doc.flush() // the sheets must be in the file before the fields that use them are flattened
+    doc.getForm().flatten({ updateFieldAppearances: false })
+    doc.catalog.delete(PDFName.of('AcroForm'))
+  }
+  pages.forEach(({ page, place }, i) => page.drawPage(sheets[looks.length + i], place))
   return doc.save({ updateFieldAppearances: false })
 }

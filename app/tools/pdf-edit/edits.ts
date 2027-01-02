@@ -9,13 +9,18 @@ export type Edit = { id: string; page: number } & (
   | { kind: 'highlight'; rects: Rect[]; color: string }
   | { kind: 'pen'; strokes: [number, number][][]; color: string; width: number }
   | { kind: 'shape'; shape: 'rect' | 'line'; from: [number, number]; to: [number, number]; color: string; width: number }
+  | { kind: 'field'; annotation: number; value: string | boolean } // annotation: its place on the page
 )
 export type Options = { edits: Edit[]; flatten: boolean }
+/** What is laid over the page: everything but the values typed in the fields. */
+export type Addition = Exclude<Edit, { kind: 'field' }>
+export const isAddition = (edit: Edit): edit is Addition => edit.kind !== 'field'
 
 export const LINE_HEIGHT = 1.2 // times the font size, as in the editor on screen
 
 /** The box around an edit. A text has no width here: it is measured on screen. */
 export function bounds(edit: Edit): Rect {
+  if (edit.kind === 'field') return { x: 0, y: 0, w: 0, h: 0 } // it stays where the file has it
   if (edit.kind === 'image') return edit.rect
   if (edit.kind === 'text') return { x: edit.x, y: edit.y, w: 0, h: edit.size * LINE_HEIGHT * edit.text.split('\n').length }
   const points: [number, number][] = edit.kind === 'highlight'
@@ -32,6 +37,7 @@ export function translate(edit: Edit, dx: number, dy: number): Edit {
   const point = ([x, y]: [number, number]): [number, number] => [x + dx, y + dy]
   const rect = (r: Rect): Rect => ({ ...r, x: r.x + dx, y: r.y + dy })
   switch (edit.kind) {
+    case 'field': return edit
     case 'text': return { ...edit, x: edit.x + dx, y: edit.y + dy }
     case 'image': return { ...edit, rect: rect(edit.rect) }
     case 'highlight': return { ...edit, rects: edit.rects.map(rect) }

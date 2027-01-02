@@ -1,9 +1,12 @@
 import { useEffect, useState } from 'react'
+import type { Field } from './pdfium'
 import { ToolError, type ErrorCode } from './types'
 
+export type { Field }
+
 type Size = { width: number; height: number }
-export type ViewRequest = { id: number } & ({ type: 'open'; file: File } | { type: 'render'; index: number; scale: number })
-export type ViewResponse = { id: number; sizes?: Size[]; signatures?: number; locked?: boolean; bitmap?: ImageBitmap; error?: ErrorCode }
+export type ViewRequest = { id: number } & ({ type: 'open'; file: File } | { type: 'render'; index: number; scale: number } | { type: 'fields'; index: number })
+export type ViewResponse = { id: number; sizes?: Size[]; signatures?: number; locked?: boolean; form?: boolean; fields?: Field[]; bitmap?: ImageBitmap; error?: ErrorCode }
 
 /** Pages of one open PDF, drawn in its own worker: used by the interface, not by processing. */
 export type PdfView = {
@@ -13,6 +16,9 @@ export type PdfView = {
   signatures: number
   /** it forbids changes */
   locked: boolean
+  /** it has fields to fill in */
+  form: boolean
+  fields(index: number): Promise<Field[]>
   render(index: number, scale: number): Promise<ImageBitmap>
   close(): void
 }
@@ -31,7 +37,7 @@ function connect() {
   }
   worker.onerror = () => waiting.forEach((job) => job.reject(new ToolError('unknown')))
   return {
-    ask: (request: { type: 'open'; file: File } | { type: 'render'; index: number; scale: number }) =>
+    ask: (request: { type: 'open'; file: File } | { type: 'render'; index: number; scale: number } | { type: 'fields'; index: number }) =>
       new Promise<ViewResponse>((resolve, reject) => {
         waiting.set(++last, { resolve, reject })
         worker.postMessage({ ...request, id: last })
@@ -42,11 +48,13 @@ function connect() {
 
 function open(file: File) {
   const { ask, close } = connect()
-  const view = ask({ type: 'open', file }).then<PdfView>(({ sizes, signatures, locked }) => ({
+  const view = ask({ type: 'open', file }).then<PdfView>(({ sizes, signatures, locked, form }) => ({
     pageCount: sizes!.length,
     sizes: sizes!,
     signatures: signatures!,
     locked: locked!,
+    form: form!,
+    fields: (index) => ask({ type: 'fields', index }).then((r) => r.fields!),
     render: (index, scale) => ask({ type: 'render', index, scale }).then((r) => r.bitmap!),
     close,
   }), (error) => {

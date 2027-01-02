@@ -1,4 +1,4 @@
-import { PdfFile, takePixels } from './pdfium'
+import { formFields, PdfFile, takePixels } from './pdfium'
 import type { ViewRequest, ViewResponse } from './pdf-view'
 import { ToolError } from './types'
 
@@ -26,7 +26,9 @@ self.onmessage = async ({ data }: MessageEvent<ViewRequest>) => {
     if (data.type === 'open') {
       pdf = await PdfFile.open(new Uint8Array(await data.file.arrayBuffer()))
       const sizes = Array.from({ length: pdf.pageCount }, (_, i) => pdf.pageSize(i))
-      send({ id: data.id, sizes, signatures: pdf.engine.FPDF_GetSignatureCount(pdf.handle), locked: !!pdf.engine.EPDF_IsEncrypted(pdf.handle) })
+      send({ id: data.id, sizes, signatures: pdf.engine.FPDF_GetSignatureCount(pdf.handle), locked: !!pdf.engine.EPDF_IsEncrypted(pdf.handle), form: pdf.engine.FPDF_GetFormType(pdf.handle) > 0 })
+    } else if (data.type === 'fields') {
+      send({ id: data.id, fields: formFields(pdf, data.index) })
     } else {
       const bitmap = await render(data.index, data.scale)
       send({ id: data.id, bitmap }, [bitmap])

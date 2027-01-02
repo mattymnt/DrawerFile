@@ -219,3 +219,23 @@ test('marks from the keyboard are sized with the fields', async ({ page }) => {
   }
   await expect(page.getByRole('list', { name: 'Aggiunte' }).getByRole('listitem')).toHaveCount(3)
 })
+
+test('a form is filled in and read back', async ({ page }) => {
+  await page.goto('/it/modifica-pdf/')
+  await page.waitForSelector('html[data-ready]')
+  await page.locator('input[type=file]').setInputFiles('tests/fixtures/pdf/form.pdf')
+  await page.getByRole('textbox', { name: 'nome' }).fill('Niccolò Ře')
+  await page.getByRole('checkbox', { name: 'ok' }).check()
+  await page.getByRole('combobox', { name: 'citta' }).selectOption('Roma')
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+  const read = async (bytes: Buffer) => (await PDFDocument.load(bytes)).getForm()
+  const first = await read((await save(page)).bytes)
+  expect([first.getTextField('nome').getText(), first.getCheckBox('ok').isChecked(), first.getDropdown('citta').getSelected()]).toEqual(['Niccolò Ře', true, ['Roma']])
+  // the values are still there after going back, and can be frozen
+  await button(page, 'Cambia opzioni').click()
+  await expect(page.getByRole('textbox', { name: 'nome' })).toHaveValue('Niccolò Ře')
+  await page.getByLabel('Rendi i campi non più modificabili').check()
+  const second = await save(page)
+  expect((await read(second.bytes)).getFields()).toEqual([])
+  expect(second.items.map((i) => i.str).join(' ')).toContain('Niccolò Ře')
+})

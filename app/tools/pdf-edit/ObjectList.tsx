@@ -1,9 +1,9 @@
 import { Trash2 } from 'lucide-react'
-import type { Edit } from './edits'
+import type { Addition } from './edits'
 import { nameOf } from './names'
 import type { Text } from './text'
 
-type Props = { edits: Edit[]; selected?: string; t: Text; onPick(edit: Edit): void; onDelete(id: string): void }
+type Props = { edits: Addition[]; selected?: string; t: Text; onPick(edit: Addition): void; onDelete(id: string): void }
 
 /** Every addition, also reachable without pointing at the page. */
 export function ObjectList({ edits, selected, t, onPick, onDelete }: Props) {

@@ -204,3 +204,73 @@ export function takePixels(engine: WrappedPdfiumModule, bitmap: number) {
     engine.FPDFBitmap_Destroy(bitmap)
   }
 }
+
+export type Field = { annotation: number; name: string; kind: 'text' | 'multiline' | 'checkbox' | 'radio' | 'select'; rect: Rect; value: string | boolean; options?: string[]; readOnly: boolean }
+
+const KINDS: Record<number, Field['kind']> = { 2: 'checkbox', 3: 'radio', 4: 'select', 5: 'select', 6: 'text' }
+const READ_ONLY = 1
+const MULTILINE = 1 << 12
+
+/** Runs with the form environment that PDFium needs to read and write fields. */
+export function withForm<T>(pdf: PdfFile, work: (form: number) => T): T {
+  const { engine } = pdf
+  const info = engine.PDFiumExt_OpenFormFillInfo()
+  const form = engine.PDFiumExt_InitFormFillEnvironment(pdf.handle, info)
+  try {
+    return work(form)
+  } finally {
+    engine.PDFiumExt_ExitFormFillEnvironment(form)
+    engine.PDFiumExt_CloseFormFillInfo(info)
+  }
+}
+
+/** A UTF-16 string that PDFium writes into a buffer, sizes in bytes. */
+export function readText(engine: WrappedPdfiumModule, call: (buffer: number, size: number) => number): string {
+  const size = call(0, 0)
+  if (size <= 2) return ''
+  return scratch(engine, (m) => {
+    const to = m.alloc(size)
+    call(to, size)
+    return engine.pdfium.UTF16ToString(to)
+  })
+}
+
+/** The fields of a page, in the order of the file; buttons that only run actions and signatures are left out. */
+export function formFields(pdf: PdfFile, index: number): Field[] {
+  const { engine } = pdf
+  return withForm(pdf, (form) => {
+    const found: (Omit<Field, 'rect'> & { box: Box })[] = []
+    pdf.page(index, (page) => {
+      for (let i = 0; i < engine.FPDFPage_GetAnnotCount(page); i++) {
+        const annot = engine.FPDFPage_GetAnnot(page, i)
+        let kind = KINDS[engine.FPDFAnnot_GetFormFieldType(form, annot)]
+        if (kind) {
+          const flags = engine.FPDFAnnot_GetFormFieldFlags(form, annot)
+          if (kind === 'text' && flags & MULTILINE) kind = 'multiline'
+          const box = scratch(engine, (m) => {
+            const out = m.alloc(16)
+            engine.FPDFAnnot_GetRect(annot, out)
+            const [l, t, r, b] = engine.pdfium.HEAPF32.subarray(out >> 2, (out >> 2) + 4)
+            return { l, t, r, b }
+          })
+          found.push({
+            annotation: i,
+            kind,
+            box,
+            name: readText(engine, (to, size) => engine.FPDFAnnot_GetFormFieldName(form, annot, to, size)),
+            value: kind === 'checkbox' || kind === 'radio'
+              // the widget's state as drawn: IsChecked says no on files just filled in
+              ? !['', 'Off'].includes(readText(engine, (to, size) => engine.FPDFAnnot_GetStringValue(annot, 'AS', to, size)))
+              : readText(engine, (to, size) => engine.FPDFAnnot_GetFormFieldValue(form, annot, to, size)),
+            options: kind === 'select'
+              ? Array.from({ length: engine.FPDFAnnot_GetOptionCount(form, annot) }, (_, o) => readText(engine, (to, size) => engine.FPDFAnnot_GetOptionLabel(form, annot, o, to, size)))
+              : undefined,
+            readOnly: !!(flags & READ_ONLY),
+          })
+        }
+        engine.FPDFPage_CloseAnnot(annot)
+      }
+    })
+    return found.map(({ box, ...field }) => ({ ...field, rect: pdf.toDisplay(index, box) }))
+  })
+}

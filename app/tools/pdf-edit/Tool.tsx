@@ -4,7 +4,8 @@ import { flushSync } from 'react-dom'
 import { usePdfView, type PdfView } from '../../core/pdf-view'
 import { t as message } from '../../core/i18n'
 import type { Lang } from '../../core/types'
-import { bounds, translate, type Edit, type Options } from './edits'
+import { bounds, isAddition, translate, type Edit, type Options } from './edits'
+import { fontFile, missingLetters } from './fonts'
 import { commit, redo, start, undo, type History } from './history'
 import { ObjectList } from './ObjectList'
 import { PageCanvas } from './PageCanvas'
@@ -18,7 +19,7 @@ import { useFonts } from './useFont'
 export type { Options }
 export const defaultOptions: Options = { edits: [], flatten: false }
 export const ownPreview = true
-export const unsaved = (options: Options) => options.edits.length > 0
+export const unsaved = (options: Options) => options.edits.length > 0 || options.flatten
 
 type Props = { value: Options; onChange(v: Options): void; lang: Lang }
 
@@ -46,7 +47,12 @@ function Editor({ view, value, onChange, lang }: Props & { view: PdfView }) {
   const count = useRef(0)
   const edits = history.now
   const edit = edits.find((e) => e.id === selected)
-  const fonts = useFonts(edits.filter((e) => e.kind === 'text'))
+  // the fields are written with the plain sans font: it is needed on screen and to check the letters
+  const typed = edits.flatMap((e) => (e.kind === 'field' && typeof e.value === 'string' ? [e.value] : []))
+  const fieldStyle = { size: 12, color: '#000000', family: 'sans', bold: false, italic: false } as const
+  const fonts = useFonts([...edits.filter((e) => e.kind === 'text'), ...(view.form ? [fieldStyle] : [])])
+  const sans = fonts.get(fontFile(fieldStyle))
+  const missing = sans ? missingLetters(sans, typed.join('')) : ''
 
   const write = (next: History) => {
     setHistory(next)
@@ -86,6 +92,11 @@ function Editor({ view, value, onChange, lang }: Props & { view: PdfView }) {
       setSelected(id)
     })
     return id
+  }
+  const fill = (annotation: number, value: string | boolean, others: number[]) => {
+    const entry = (a: number, v: string | boolean): Edit => ({ id: `field-${page}-${a}`, page, kind: 'field', annotation: a, value: v })
+    const next = [entry(annotation, value), ...others.map((a) => entry(a, false))]
+    change([...edits.filter((e) => !next.some((n) => n.id === e.id)), ...next], `field-${page}-${annotation}`)
   }
   const addText = (x: number, y: number) => {
     flushSync(() => setMode('select'))
@@ -169,14 +180,21 @@ function Editor({ view, value, onChange, lang }: Props & { view: PdfView }) {
       <input ref={picker} type="file" hidden data-testid="image-picker" accept=".png,.jpg,.jpeg,.webp" onChange={(e) => { const [file] = e.target.files!; if (file) addImage(file); e.target.value = '' }} />
       <p role="status" className="text-sm">{mode === 'text' ? t.place : mode !== 'select' ? t.drawOn : edit ? t.move : ''}</p>
       {edit && <Properties edit={edit} fonts={fonts} t={t} onChange={replace} onMove={(dx, dy, as) => move(edit.id, dx, dy, as)} onDelete={() => remove(edit.id)} />}
-      <PageCanvas view={view} index={page} edits={edits.filter((e) => e.page === page)} selected={selected} mode={mode} zoom={zoom} t={t} onSelect={setSelected} onPlace={addText} onDraw={(points) => mode !== 'select' && mode !== 'text' && addMark(mode, points)} onMove={move} />
+      <PageCanvas view={view} index={page} edits={edits.filter((e) => e.page === page)} selected={selected} mode={mode} zoom={zoom} t={t} onSelect={setSelected} onPlace={addText} onDraw={(points) => mode !== 'select' && mode !== 'text' && addMark(mode, points)} onMove={move} onField={fill} />
+      {missing && <p role="alert" className="font-semibold text-(--danger)">{t.missing} {missing}</p>}
+      {view.form && (
+        <label className="flex min-h-11 items-center gap-2 font-semibold">
+          <input type="checkbox" className="size-5 accent-(--ink)" checked={value.flatten} onChange={(e) => onChange({ ...value, edits, flatten: e.target.checked })} />
+          {t.flatten}
+        </label>
+      )}
       <div className="flex items-center justify-center gap-3">
         {arrow(t.previous, ChevronLeft, page - 1)}
         <p role="status" className="font-semibold tabular-nums">{t.page} {page + 1} {t.of} {view.pageCount}</p>
         {arrow(t.next, ChevronRight, page + 1)}
       </div>
       {signing && <SignatureDialog t={t} onDone={(file) => addImage(file, true)} onClose={() => setSigning(false)} />}
-      <ObjectList edits={edits} selected={selected} t={t} onPick={(e) => { setPage(e.page); setSelected(e.id) }} onDelete={remove} />
+      <ObjectList edits={edits.filter(isAddition)} selected={selected} t={t} onPick={(e) => { setPage(e.page); setSelected(e.id) }} onDelete={remove} />
     </div>
   )
 }

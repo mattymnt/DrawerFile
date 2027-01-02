@@ -39,3 +39,12 @@ export function translate(edit: Edit, dx: number, dy: number): Edit {
     case 'shape': return { ...edit, from: point(edit.from), to: point(edit.to) }
   }
 }
+
+/** New width and height for what has them; the other edits stay as they are. */
+export function resize(edit: Edit, w: number, h: number): Edit {
+  if (edit.kind === 'image') return { ...edit, rect: { ...edit.rect, w, h } }
+  if (edit.kind === 'highlight') return { ...edit, rects: edit.rects.map((r) => ({ ...r, w, h })) }
+  if (edit.kind !== 'shape') return edit
+  const [[x, y], [x2, y2]] = [edit.from, edit.to]
+  return { ...edit, to: [x + (Math.sign(x2 - x) || 1) * w, y + (Math.sign(y2 - y) || 1) * h] }
+}

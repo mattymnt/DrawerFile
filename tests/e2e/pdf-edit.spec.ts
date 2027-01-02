@@ -142,3 +142,80 @@ test('at 320 px with an object selected: accessible, and only the page area scro
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
 })
+
+const saved = async (page: Page) => (await save(page)).bytes.toString('latin1')
+const dialog = (page: Page) => page.getByRole('dialog', { name: 'Firma' })
+
+test('a typed signature, from the keyboard: transparent, and nothing is stored', async ({ page }) => {
+  await open(page)
+  await button(page, 'Firma').press('Enter')
+  await dialog(page).getByLabel('Nome e cognome').fill('Mario Rossi')
+  await dialog(page).getByRole('button', { name: 'Inserisci' }).press('Enter')
+  await expect(page.getByTestId('page').getByRole('button', { name: 'Firma' })).toBeFocused()
+  expect(await saved(page)).toContain('/SMask')
+  const stored = await page.evaluate(async () => {
+    const names = []
+    for await (const name of (await navigator.storage.getDirectory() as any).keys()) names.push(name)
+    return { local: localStorage.length - (localStorage.getItem('theme') ? 1 : 0), databases: (await indexedDB.databases()).length, files: names.filter((n) => n !== 'temp') }
+  })
+  expect(stored).toEqual({ local: 0, databases: 0, files: [] })
+})
+
+test('a drawn signature, and closing the dialog gives focus back', async ({ page }) => {
+  await open(page)
+  await button(page, 'Firma').click()
+  await page.keyboard.press('Escape')
+  await expect(dialog(page)).toBeHidden()
+  await expect(button(page, 'Firma')).toBeFocused()
+  await page.keyboard.press('Enter')
+  await dialog(page).locator('label.choice', { hasText: 'Disegna' }).click()
+  const pad = (await dialog(page).getByRole('img').boundingBox())!
+  await page.mouse.move(pad.x + 20, pad.y + 20)
+  await page.mouse.down()
+  await page.mouse.move(pad.x + 120, pad.y + 60, { steps: 5 })
+  await page.mouse.up()
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+  await dialog(page).getByRole('button', { name: 'Inserisci' }).click()
+  expect(await saved(page)).toContain('/SMask')
+})
+
+test('a signature from a turned photo is the right way up', async ({ page }) => {
+  await open(page)
+  await button(page, 'Firma').click()
+  await dialog(page).locator('label.choice', { hasText: 'Da immagine' }).click()
+  await dialog(page).getByLabel('Immagine della firma').setInputFiles('tests/fixtures/ruotata.jpg')
+  // an <img> already follows the EXIF orientation: the box on the page must have the same shape
+  const picture = page.getByTestId('page').locator('img')
+  const ratio = await picture.evaluate((img: HTMLImageElement) => img.decode().then(() => img.naturalWidth / img.naturalHeight))
+  const box = (await picture.boundingBox())!
+  expect(box.width / box.height).toBeCloseTo(ratio, 1)
+  expect(await saved(page)).toContain('/Image')
+})
+
+test('highlighter, pen, rectangle and line dragged on the page', async ({ page }) => {
+  await open(page)
+  const sheet = page.getByTestId('page')
+  await expect(sheet).toBeVisible()
+  for (const [i, name] of ['Evidenziatore', 'Penna', 'Rettangolo', 'Linea'].entries()) {
+    await button(page, name).click()
+    await sheet.scrollIntoViewIfNeeded()
+    const at = (await sheet.boundingBox())!
+    await page.mouse.move(at.x + 100, at.y + 40 + i * 60)
+    await page.mouse.down()
+    await page.mouse.move(at.x + 250, at.y + 70 + i * 60, { steps: 5 })
+    await page.mouse.up()
+    await expect(page.getByRole('list', { name: 'Aggiunte' }).getByRole('listitem')).toHaveCount(i + 1)
+  }
+  const out = await saved(page)
+  expect(out).toContain('/XObject')
+})
+
+test('marks from the keyboard are sized with the fields', async ({ page }) => {
+  await open(page)
+  for (const name of ['Rettangolo', 'Linea', 'Evidenziatore']) {
+    await button(page, name).press('Enter')
+    await expect(page.getByTestId('page').getByRole('button', { name, exact: true })).toBeFocused()
+    await page.getByLabel('Larghezza').fill('80')
+  }
+  await expect(page.getByRole('list', { name: 'Aggiunte' }).getByRole('listitem')).toHaveCount(3)
+})

@@ -1,30 +1,39 @@
-import { ImagePlus, MousePointer2, Redo2, Type, Undo2, ZoomIn, ZoomOut, type LucideIcon } from 'lucide-react'
+import { Highlighter, ImagePlus, MousePointer2, Pencil, Redo2, Signature, Slash, Square, Type, Undo2, ZoomIn, ZoomOut, type LucideIcon } from 'lucide-react'
 import { useRef, useState, type MouseEvent } from 'react'
 import type { Text } from './text'
 
+export type Mode = 'select' | 'text' | 'highlight' | 'pen' | 'rect' | 'line'
+
 type Props = {
   t: Text
-  placing: boolean
+  mode: Mode
   canUndo: boolean
   canRedo: boolean
   zoom: number
-  onSelectTool(): void
-  onText(withKeyboard: boolean): void
+  onMode(mode: Mode, withKeyboard: boolean): void
   onImage(): void
+  onSignature(): void
   onUndo(): void
   onRedo(): void
   onZoom(by: number): void
 }
 
 /** One Tab stop: the arrows move among the buttons. */
-export function Toolbar({ t, placing, canUndo, canRedo, zoom, onSelectTool, onText, onImage, onUndo, onRedo, onZoom }: Props) {
+export function Toolbar({ t, mode, canUndo, canRedo, zoom, onMode, onImage, onSignature, onUndo, onRedo, onZoom }: Props) {
   const bar = useRef<HTMLDivElement>(null)
   const [current, setCurrent] = useState(0)
+  // detail 0: pressed with the keyboard, which has no way to point at the page
+  const tool = (m: Mode, Icon: LucideIcon): [string, LucideIcon, (e: MouseEvent) => void, { pressed: boolean; label: boolean }] =>
+    [t[m], Icon, (e) => onMode(m, e.detail === 0), { pressed: mode === m, label: true }]
   const buttons: [string, LucideIcon, (e: MouseEvent) => void, { pressed?: boolean; off?: boolean; label?: boolean }?][] = [
-    [t.select, MousePointer2, onSelectTool, { pressed: !placing, label: true }],
-    // detail 0: pressed with the keyboard, which has no way to point at the page
-    [t.text, Type, (e) => onText(e.detail === 0), { pressed: placing, label: true }],
+    tool('select', MousePointer2),
+    tool('text', Type),
     [t.image, ImagePlus, onImage, { label: true }],
+    [t.signature, Signature, onSignature, { label: true }],
+    tool('highlight', Highlighter),
+    tool('pen', Pencil),
+    tool('rect', Square),
+    tool('line', Slash),
     [t.undo, Undo2, onUndo, { off: !canUndo }],
     [t.redo, Redo2, onRedo, { off: !canRedo }],
     [t.zoomOut, ZoomOut, () => onZoom(-0.25), { off: zoom <= 0.5 }],

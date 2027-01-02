@@ -8,9 +8,11 @@ import { bounds, translate, type Edit, type Options } from './edits'
 import { commit, redo, start, undo, type History } from './history'
 import { ObjectList } from './ObjectList'
 import { PageCanvas } from './PageCanvas'
+import { SignatureDialog } from './SignatureDialog'
+import type { Points } from './strokes'
 import { Properties } from './Properties'
 import { texts } from './text'
-import { Toolbar } from './Toolbar'
+import { Toolbar, type Mode } from './Toolbar'
 import { useFonts } from './useFont'
 
 export type { Options }
@@ -34,7 +36,8 @@ function Editor({ view, value, onChange, lang }: Props & { view: PdfView }) {
   const [history, setHistory] = useState<History>(() => start(value.edits))
   const [page, setPage] = useState(0)
   const [selected, setSelected] = useState<string>()
-  const [placing, setPlacing] = useState(false)
+  const [mode, setMode] = useState<Mode>('select')
+  const [signing, setSigning] = useState(false)
   const [zoom, setZoom] = useState(1)
   const root = useRef<HTMLDivElement>(null)
   const picker = useRef<HTMLInputElement>(null)
@@ -75,37 +78,57 @@ function Editor({ view, value, onChange, lang }: Props & { view: PdfView }) {
     root.current!.querySelector<HTMLElement>('[data-testid=page-frame]')!.focus()
   }
 
-  const addText = (x: number, y: number) => {
+  /** Adds an edit to the page on screen and selects it. */
+  const add = (next: (base: { id: string; page: number }) => Edit) => {
     const id = `${prefix}${++count.current}`
     flushSync(() => {
-      change([...edits, { id, page, kind: 'text', x, y, text: t.text, size: 14, color: '#000000', family: 'sans', bold: false, italic: false }])
+      change([...edits, next({ id, page })])
       setSelected(id)
-      setPlacing(false)
     })
+    return id
+  }
+  const addText = (x: number, y: number) => {
+    flushSync(() => setMode('select'))
+    add((base) => ({ ...base, kind: 'text', x, y, text: t.text, size: 14, color: '#000000', family: 'sans', bold: false, italic: false }))
     const content = root.current!.querySelector<HTMLTextAreaElement>('#edit-content')!
     content.focus()
     content.select()
   }
-  const addImage = async (file: File) => {
+  const addImage = async (file: File, signature = false) => {
     const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' }).catch(console.error)
     if (!bitmap) return
     const size = view.sizes[page]
-    const scale = Math.min(1, (size.width * 0.4) / bitmap.width, (size.height * 0.4) / bitmap.height)
+    const scale = Math.min(1, (signature ? Math.min(160, size.width * 0.4) : size.width * 0.4) / bitmap.width, (size.height * 0.4) / bitmap.height)
     const w = bitmap.width * scale
     const h = bitmap.height * scale
     bitmap.close()
-    const id = `${prefix}${++count.current}`
-    flushSync(() => {
-      change([...edits, { id, page, kind: 'image', rect: { x: (size.width - w) / 2, y: (size.height - h) / 2, w, h }, file, signature: false }])
-      setSelected(id)
-      setPlacing(false)
-    })
+    setMode('select')
+    const id = add((base) => ({ ...base, kind: 'image', rect: { x: (size.width - w) / 2, y: (size.height - h) / 2, w, h }, file, signature }))
+    document.getElementById(`edit-${id}`)?.focus()
+  }
+  const addMark = (kind: 'highlight' | 'pen' | 'rect' | 'line', points: Points) => {
+    const [x1, y1] = points[0]
+    const [x2, y2] = points.at(-1)!
+    const id = add((base) =>
+      kind === 'highlight' ? { ...base, kind, color: '#ffe000', rects: [{ x: Math.min(x1, x2), y: Math.min(y1, y2), w: Math.max(1, Math.abs(x2 - x1)), h: Math.max(8, Math.abs(y2 - y1)) }] }
+        : kind === 'pen' ? { ...base, kind, color: '#000000', width: 2, strokes: [points] }
+        : { ...base, kind: 'shape', shape: kind, color: '#d00000', width: 2, from: [x1, y1], to: [x2, y2] })
+    return id
+  }
+  const choose = (next: Mode, withKeyboard: boolean) => {
+    const { width, height } = view.sizes[page]
+    if (!withKeyboard || next === 'select' || next === 'pen') return setMode(next)
+    // from the keyboard: at the center, then moved and sized with the fields
+    if (next === 'text') return addText(width / 2 - 20, height / 2 - 10)
+    setMode('select')
+    const id = addMark(next, [[width / 2 - 60, height / 2], [width / 2 + 60, height / 2 + (next === 'rect' ? 60 : next === 'highlight' ? 14 : 0)]])
     document.getElementById(`edit-${id}`)?.focus()
   }
 
   const keys = useRef<(e: KeyboardEvent) => void>(null)
   keys.current = (e) => {
     const target = e.target as HTMLElement
+    if (signing) return
     if (target.matches('input:not([type=checkbox]), textarea, select')) return
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
       e.preventDefault()
@@ -113,7 +136,7 @@ function Editor({ view, value, onChange, lang }: Props & { view: PdfView }) {
     } else if (e.key === 'Delete' && selected) remove(selected)
     else if (e.key === 'Escape') {
       setSelected(undefined)
-      setPlacing(false)
+      setMode('select')
     }
   }
   useEffect(() => {
@@ -135,23 +158,24 @@ function Editor({ view, value, onChange, lang }: Props & { view: PdfView }) {
     <div ref={root} className="grid min-w-0 gap-4">
       {view.signatures > 0 && <p role="alert" className="font-semibold text-(--danger)">{t.signed}</p>}
       <Toolbar
-        t={t} placing={placing} zoom={zoom} canUndo={history.past.length > 0} canRedo={history.future.length > 0}
-        onSelectTool={() => setPlacing(false)}
-        onText={(withKeyboard) => (withKeyboard ? addText(view.sizes[page].width / 2 - 20, view.sizes[page].height / 2 - 10) : setPlacing(true))}
+        t={t} mode={mode} zoom={zoom} canUndo={history.past.length > 0} canRedo={history.future.length > 0}
+        onMode={choose}
         onImage={() => picker.current!.click()}
+        onSignature={() => setSigning(true)}
         onUndo={() => step(undo)}
         onRedo={() => step(redo)}
         onZoom={(by) => setZoom((z) => Math.min(2, Math.max(0.5, z + by)))}
       />
       <input ref={picker} type="file" hidden data-testid="image-picker" accept=".png,.jpg,.jpeg,.webp" onChange={(e) => { const [file] = e.target.files!; if (file) addImage(file); e.target.value = '' }} />
-      <p role="status" className="text-sm">{placing ? t.place : edit ? t.move : ''}</p>
+      <p role="status" className="text-sm">{mode === 'text' ? t.place : mode !== 'select' ? t.drawOn : edit ? t.move : ''}</p>
       {edit && <Properties edit={edit} fonts={fonts} t={t} onChange={replace} onMove={(dx, dy, as) => move(edit.id, dx, dy, as)} onDelete={() => remove(edit.id)} />}
-      <PageCanvas view={view} index={page} edits={edits.filter((e) => e.page === page)} selected={selected} placing={placing} zoom={zoom} t={t} onSelect={setSelected} onPlace={addText} onMove={move} />
+      <PageCanvas view={view} index={page} edits={edits.filter((e) => e.page === page)} selected={selected} mode={mode} zoom={zoom} t={t} onSelect={setSelected} onPlace={addText} onDraw={(points) => mode !== 'select' && mode !== 'text' && addMark(mode, points)} onMove={move} />
       <div className="flex items-center justify-center gap-3">
         {arrow(t.previous, ChevronLeft, page - 1)}
         <p role="status" className="font-semibold tabular-nums">{t.page} {page + 1} {t.of} {view.pageCount}</p>
         {arrow(t.next, ChevronRight, page + 1)}
       </div>
+      {signing && <SignatureDialog t={t} onDone={(file) => addImage(file, true)} onClose={() => setSigning(false)} />}
       <ObjectList edits={edits} selected={selected} t={t} onPick={(e) => { setPage(e.page); setSelected(e.id) }} onDelete={remove} />
     </div>
   )

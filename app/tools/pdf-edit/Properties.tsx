@@ -1,6 +1,6 @@
 import { Trash2 } from 'lucide-react'
 import { NumberInput } from '../../components/NumberInput'
-import { bounds, type Edit, type Family } from './edits'
+import { bounds, resize, type Edit, type Family } from './edits'
 import { fontFile, missingLetters } from './fonts'
 import type { Text } from './text'
 
@@ -40,8 +40,19 @@ export function Properties({ edit, fonts, t, onChange, onMove, onDelete }: Props
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {number(t.x, box.x, (v) => onMove(v - box.x, 0, `x-${edit.id}`))}
         {number(t.y, box.y, (v) => onMove(0, v - box.y, `y-${edit.id}`))}
-        {edit.kind === 'image' && number(t.width, edit.rect.w, (w) => set({ ...edit, rect: { ...edit.rect, w: Math.max(1, w) } }, 'w'))}
-        {edit.kind === 'image' && number(t.height, edit.rect.h, (h) => set({ ...edit, rect: { ...edit.rect, h: Math.max(1, h) } }, 'h'))}
+        {(edit.kind === 'image' || edit.kind === 'highlight' || edit.kind === 'shape') && (
+          <>
+            {number(t.width, box.w, (w) => set(resize(edit, Math.max(edit.kind === 'shape' ? 0 : 1, w), box.h), 'w'))}
+            {number(t.height, box.h, (h) => set(resize(edit, box.w, Math.max(edit.kind === 'shape' ? 0 : 1, h)), 'h'))}
+          </>
+        )}
+        {(edit.kind === 'pen' || edit.kind === 'shape') && number(t.thickness, edit.width, (width) => set({ ...edit, width: Math.min(40, Math.max(0.5, width)) }, 'thickness'))}
+        {(edit.kind === 'highlight' || edit.kind === 'pen' || edit.kind === 'shape') && (
+          <label className="font-semibold">
+            {t.color}
+            <input type="color" className={`${field} p-1`} value={edit.color} onChange={(e) => set({ ...edit, color: e.target.value }, 'color')} />
+          </label>
+        )}
         {edit.kind === 'text' && (
           <>
             {number(t.size, edit.size, (size) => set({ ...edit, size: Math.min(400, Math.max(1, size)) }, 'size'))}

@@ -3,12 +3,16 @@ import { ToolError, type ErrorCode } from './types'
 
 type Size = { width: number; height: number }
 export type ViewRequest = { id: number } & ({ type: 'open'; file: File } | { type: 'render'; index: number; scale: number })
-export type ViewResponse = { id: number; sizes?: Size[]; bitmap?: ImageBitmap; error?: ErrorCode }
+export type ViewResponse = { id: number; sizes?: Size[]; signatures?: number; locked?: boolean; bitmap?: ImageBitmap; error?: ErrorCode }
 
 /** Pages of one open PDF, drawn in its own worker: used by the interface, not by processing. */
 export type PdfView = {
   pageCount: number
   sizes: Size[]
+  /** digital signatures in the file */
+  signatures: number
+  /** it forbids changes */
+  locked: boolean
   render(index: number, scale: number): Promise<ImageBitmap>
   close(): void
 }
@@ -38,9 +42,11 @@ function connect() {
 
 function open(file: File) {
   const { ask, close } = connect()
-  const view = ask({ type: 'open', file }).then<PdfView>(({ sizes }) => ({
+  const view = ask({ type: 'open', file }).then<PdfView>(({ sizes, signatures, locked }) => ({
     pageCount: sizes!.length,
     sizes: sizes!,
+    signatures: signatures!,
+    locked: locked!,
     render: (index, scale) => ask({ type: 'render', index, scale }).then((r) => r.bitmap!),
     close,
   }), (error) => {

@@ -1,0 +1,144 @@
+import { readFileSync } from 'node:fs'
+import AxeBuilder from '@axe-core/playwright'
+import { expect, test, type Page } from '@playwright/test'
+import { PDFDocument } from 'pdf-lib'
+
+async function blank(pages = 1) {
+  const doc = await PDFDocument.create()
+  for (let n = 0; n < pages; n++) doc.addPage([300, 400])
+  return { name: 'bianco.pdf', mimeType: 'application/pdf', buffer: Buffer.from(await doc.save()) }
+}
+async function open(page: Page, file?: Awaited<ReturnType<typeof blank>>) {
+  await page.goto('/it/modifica-pdf/')
+  await page.waitForSelector('html[data-ready]')
+  await page.locator('input[type=file]').first().setInputFiles(file ?? (await blank()))
+  await expect(page.getByRole('toolbar', { name: 'Strumenti' })).toBeVisible()
+}
+const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
+
+/** Saves and returns every text with its position from the top left, in points. */
+async function save(page: Page) {
+  await button(page, 'Salva il PDF').click()
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('link', { name: /^Scarica / }).click()])
+  const bytes = readFileSync(await download.path())
+  const { getDocument } = await import('pdfjs-dist/legacy/build/pdf.mjs')
+  const doc = await getDocument({ data: new Uint8Array(bytes) }).promise
+  const first = await doc.getPage(1)
+  const content = await first.getTextContent()
+  const items = content.items.flatMap((i) => ('str' in i && i.str ? [{ str: i.str, x: i.transform[4], y: 400 - i.transform[5], size: i.transform[0] }] : []))
+  return { items, bytes }
+}
+// baseline of a text 20 points high whose top is at y
+const baseline = (y: number) => y + 20 * 0.9466
+
+test('add a text with the mouse, drag it, make it bigger and save', async ({ page }) => {
+  await open(page)
+  const sheet = page.getByTestId('page')
+  await expect(sheet).toBeVisible()
+  const scale = (await sheet.boundingBox())!.width / 300
+  await button(page, 'Testo').click()
+  await sheet.click({ position: { x: 50 * scale, y: 100 * scale } })
+  await page.getByLabel('Testo da scrivere').fill('Ciao')
+  await page.getByLabel('Grandezza').fill('20')
+  const object = button(page, 'Testo «Ciao»')
+  const from = (await object.boundingBox())!
+  await page.mouse.move(from.x + 5, from.y + 5)
+  await page.mouse.down()
+  await page.mouse.move(from.x + 5 + 30 * scale, from.y + 5 + 60 * scale, { steps: 4 })
+  await page.mouse.up()
+  const { items } = await save(page)
+  expect(items).toHaveLength(1)
+  expect(items[0].str).toBe('Ciao')
+  expect(Math.abs(items[0].x - 80)).toBeLessThan(2)
+  expect(Math.abs(items[0].y - baseline(160))).toBeLessThan(2)
+  expect(items[0].size).toBeCloseTo(20, 1)
+})
+
+test('the same from the keyboard: arrows and fields', async ({ page }) => {
+  await open(page)
+  await button(page, 'Seleziona').focus()
+  await page.keyboard.press('ArrowRight')
+  await page.keyboard.press('Enter')
+  await expect(page.getByLabel('Testo da scrivere')).toBeFocused()
+  await page.keyboard.type('Ciao')
+  await page.getByLabel('Grandezza').fill('20')
+  await page.getByLabel('Da sinistra').fill('50')
+  await page.getByLabel('Dall’alto').fill('100')
+  const object = button(page, 'Testo «Ciao»')
+  await object.focus()
+  await page.keyboard.press('Shift+ArrowRight')
+  await page.keyboard.press('ArrowRight')
+  await page.keyboard.press('ArrowDown')
+  const { items } = await save(page)
+  expect(Math.abs(items[0].x - 61)).toBeLessThan(1)
+  expect(Math.abs(items[0].y - baseline(101))).toBeLessThan(1)
+})
+
+test('undo, redo, delete and the list of additions', async ({ page }) => {
+  await open(page, await blank(2))
+  await button(page, 'Testo').press('Enter')
+  await page.keyboard.type('Uno')
+  await button(page, 'Pagina successiva').click()
+  await page.locator('[data-testid=image-picker]').setInputFiles('tests/fixtures/ruotata.jpg')
+  await expect(button(page, 'Immagine')).toHaveCount(2) // the tool and the object
+  await page.keyboard.press('Delete')
+  await expect(button(page, 'Immagine')).toHaveCount(1)
+  await page.keyboard.press('Control+z')
+  await expect(button(page, 'Immagine')).toHaveCount(2)
+  await button(page, 'Testo «Uno», pagina 1').click()
+  await expect(page.getByText('Pagina 1 di 2')).toBeVisible()
+  await button(page, 'Elimina: Testo «Uno», pagina 1').click()
+  await expect(page.getByRole('list', { name: 'Aggiunte' }).getByRole('listitem')).toHaveCount(1)
+})
+
+test('a picture is written into the PDF', async ({ page }) => {
+  await open(page)
+  await page.locator('[data-testid=image-picker]').setInputFiles('tests/fixtures/ruotata.jpg')
+  await page.getByLabel('Larghezza').fill('100')
+  const { bytes } = await save(page)
+  expect(bytes.toString('latin1')).toContain('/Image')
+})
+
+test('leaving with unsaved changes asks first, after saving it does not', async ({ page }) => {
+  await open(page)
+  await button(page, 'Testo').press('Enter')
+  const asked: string[] = []
+  page.on('dialog', (d) => { asked.push(d.type()); d.dismiss() })
+  await page.getByRole('link', { name: 'English' }).click()
+  await expect.poll(() => asked).toEqual(['confirm'])
+  await page.evaluate(() => location.reload())
+  await expect.poll(() => asked).toEqual(['confirm', 'beforeunload'])
+  await button(page, 'Togli tutto').click()
+  await expect.poll(() => asked).toHaveLength(3)
+  await expect(page.getByRole('toolbar')).toBeVisible()
+  await save(page)
+  await page.getByRole('link', { name: 'English' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Edit PDF' })).toBeVisible()
+  expect(asked).toHaveLength(3)
+})
+
+test('letters the font does not have are named and not saved', async ({ page }) => {
+  await open(page)
+  await button(page, 'Testo').press('Enter')
+  await page.keyboard.type('a中')
+  await expect(page.getByRole('alert')).toContainText('中')
+  await button(page, 'Salva il PDF').click()
+  await expect(page.getByRole('alert').last()).toContainText('Alcune lettere')
+})
+
+test('a protected PDF says so as soon as it is opened', async ({ page }) => {
+  await page.goto('/it/modifica-pdf/')
+  await page.waitForSelector('html[data-ready]')
+  await page.locator('input[type=file]').setInputFiles('tests/fixtures/pdf/owner-only.pdf')
+  await expect(page.getByRole('alert')).toContainText('vieta le modifiche')
+})
+
+test('at 320 px with an object selected: accessible, and only the page area scrolls', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.setViewportSize({ width: 320, height: 700 })
+  await open(page)
+  await button(page, 'Testo').press('Enter')
+  await button(page, 'Ingrandisci').click()
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
+})

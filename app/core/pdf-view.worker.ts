@@ -25,7 +25,8 @@ self.onmessage = async ({ data }: MessageEvent<ViewRequest>) => {
   try {
     if (data.type === 'open') {
       pdf = await PdfFile.open(new Uint8Array(await data.file.arrayBuffer()))
-      send({ id: data.id, sizes: Array.from({ length: pdf.pageCount }, (_, i) => pdf.pageSize(i)) })
+      const sizes = Array.from({ length: pdf.pageCount }, (_, i) => pdf.pageSize(i))
+      send({ id: data.id, sizes, signatures: pdf.engine.FPDF_GetSignatureCount(pdf.handle), locked: !!pdf.engine.EPDF_IsEncrypted(pdf.handle) })
     } else {
       const bitmap = await render(data.index, data.scale)
       send({ id: data.id, bitmap }, [bitmap])

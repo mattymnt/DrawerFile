@@ -1,7 +1,7 @@
 import { ArrowDown, ArrowUp, Check, Download, TriangleAlert } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { useLocation, useParams, Link, type MetaFunction } from 'react-router'
+import { useBlocker, useLocation, useParams, Link, type MetaFunction } from 'react-router'
 import { Compare } from '../components/Compare'
 import { DropZone } from '../components/DropZone'
 import { Page } from '../components/Layout'
@@ -102,6 +102,21 @@ function Workspace({ tool, lang }: { tool: ToolMeta; lang: Lang }) {
   const more = useRef<HTMLInputElement>(null)
   const [moved, setMoved] = useState('')
   const [rejected, setRejected] = useState<string[]>([])
+  const [saved, setSaved] = useState<unknown>()
+  const dirty = options !== saved && !!ui.unsaved?.(options)
+  const blocker = useBlocker(dirty)
+
+  useEffect(() => {
+    if (blocker.state !== 'blocked') return
+    if (window.confirm(t(lang, 'leave'))) blocker.proceed()
+    else blocker.reset()
+  }, [blocker.state])
+  useEffect(() => {
+    if (!dirty) return
+    const ask = (e: BeforeUnloadEvent) => e.preventDefault()
+    addEventListener('beforeunload', ask)
+    return () => removeEventListener('beforeunload', ask)
+  }, [dirty])
 
   useEffect(() => {
     const waiting = getPendingFiles()
@@ -135,6 +150,7 @@ function Workspace({ tool, lang }: { tool: ToolMeta; lang: Lang }) {
     list.current?.focus()
   }
   const remove = () => {
+    if (dirty && !window.confirm(t(lang, 'leave'))) return
     flushSync(() => { setRejected([]); pick([]) })
     panel.current?.querySelector('button')?.focus()
   }
@@ -176,6 +192,7 @@ function Workspace({ tool, lang }: { tool: ToolMeta; lang: Lang }) {
       const i = ui.compare ? out.findIndex((f) => !f.note || f.note === 'overTarget') : -1
       const pair = i < 0 ? undefined : { before: URL.createObjectURL(out[i].source), after: links[i].url, name: links[i].name }
       const made = out.map((f, i) => new File([f.blob], names[i], { type: f.blob.type }))
+      setSaved(options)
       setState({ step: 'done', links, failed, before: out.reduce((n, f) => n + (f.from ?? f.source.size), 0), zip, pair, files: made })
     } catch (error) {
       setState({ step: 'ready', error: (error as Error).name === 'AbortError' ? undefined : error instanceof ToolError ? { code: error.code, file: error.file } : { code: 'unknown' } })

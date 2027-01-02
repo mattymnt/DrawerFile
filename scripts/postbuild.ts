@@ -75,7 +75,7 @@ export function splitFiles(files: { path: string; size: number }[]) {
   for (const { path, size } of files) {
     if (path === '/404.html' || path === '/_headers') continue
     // Cloudflare serves pages with a trailing slash: /it/index.html would be a redirect
-    if (path.endsWith('.wasm') || path.startsWith('/pdfjs-') || path.startsWith('/parts/') || size > PRECACHE_MAX) engines.push(path)
+    if (path.endsWith('.wasm') || path.startsWith('/pdfjs-') || path.startsWith('/pdf-fonts/') || path.startsWith('/parts/') || size > PRECACHE_MAX) engines.push(path)
     else shell.push(path.replace(/index\.html$/, ''))
   }
   return { shell, engines }

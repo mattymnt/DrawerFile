@@ -10,6 +10,7 @@ const meta: ToolMeta = {
     it: {
       slug: 'comprimi-pdf',
       title: 'Comprimi PDF',
+      seoTitle: 'Comprimere PDF online gratis',
       description: 'Rendi più leggero un PDF riducendo le sue immagini',
       action: 'Comprimi',
       steps: ['Scegli uno o più PDF', 'Scegli quanto comprimere', 'Scarica il PDF più leggero'],
@@ -23,6 +24,7 @@ const meta: ToolMeta = {
     en: {
       slug: 'compress-pdf',
       title: 'Compress PDF',
+      seoTitle: 'Compress PDF online free',
       description: 'Make a PDF lighter by shrinking its images',
       action: 'Compress',
       steps: ['Choose one or more PDFs', 'Choose how much to compress', 'Download the lighter PDF'],

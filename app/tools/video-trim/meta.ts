@@ -10,6 +10,7 @@ const meta: ToolMeta = {
     it: {
       slug: 'taglia-video',
       title: 'Taglia video',
+      seoTitle: 'Tagliare un video online gratis',
       description: 'Tieni solo il pezzo di video che ti serve, scegliendo inizio e fine',
       action: 'Taglia',
       steps: ['Scegli un video', 'Imposta inizio e fine', 'Scarica il risultato'],
@@ -23,6 +24,7 @@ const meta: ToolMeta = {
     en: {
       slug: 'trim-video',
       title: 'Trim video',
+      seoTitle: 'Trim and cut video online free',
       description: 'Keep only the part of the video you need, choosing start and end',
       action: 'Trim',
       steps: ['Choose a video', 'Set start and end', 'Download the result'],

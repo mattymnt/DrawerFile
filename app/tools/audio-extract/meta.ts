@@ -9,6 +9,7 @@ const meta: ToolMeta = {
     it: {
       slug: 'estrai-audio',
       title: 'Estrai audio',
+      seoTitle: 'Estrarre audio da un video (MP4 in MP3) online',
       description: 'Salva la traccia audio di un video in MP3, WAV o com’è',
       action: 'Estrai',
       steps: ['Scegli un video', 'Decidi il formato', 'Scarica l’audio'],
@@ -22,6 +23,7 @@ const meta: ToolMeta = {
     en: {
       slug: 'extract-audio',
       title: 'Extract audio',
+      seoTitle: 'Extract audio from video (MP4 to MP3) online',
       description: 'Save the sound of a video as MP3, WAV or as it is',
       action: 'Extract',
       steps: ['Choose a video', 'Pick the format', 'Download the audio'],

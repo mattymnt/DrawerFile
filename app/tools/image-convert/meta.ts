@@ -10,6 +10,7 @@ const meta: ToolMeta = {
     it: {
       slug: 'converti-immagine',
       title: 'Converti immagine',
+      seoTitle: 'Convertire immagini in JPG, PNG, WebP, AVIF',
       description: 'Trasforma foto HEIC, JPG, PNG e WebP in JPG, PNG, WebP o AVIF',
       action: 'Converti',
       steps: ['Scegli una o più foto', 'Decidi formato e qualità', 'Scarica il risultato'],
@@ -23,6 +24,7 @@ const meta: ToolMeta = {
     en: {
       slug: 'convert-image',
       title: 'Convert image',
+      seoTitle: 'Image converter to JPG, PNG, WebP and AVIF',
       description: 'Turn HEIC, JPG, PNG and WebP photos into JPG, PNG, WebP or AVIF',
       action: 'Convert',
       steps: ['Choose one or more photos', 'Pick format and quality', 'Download the result'],

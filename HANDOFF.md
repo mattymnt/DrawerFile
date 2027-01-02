@@ -42,6 +42,7 @@
 - PDF images are swapped with pdf-lib (`pdf-compress/images.ts`), not with PDFium: `FPDFPage_GenerateContent` turns spot colors black and drops soft-mask shadows, gradients and text clips (found by review, 2026-12-31).
 - Owner-only PDFs: not compressed, not reorderable (pdf-lib can't decrypt and decrypting would drop the protection). Before `FPDF_MovePages`, inherited page attributes are written on each page.
 - `pdf-view.ts` draws pages in its own worker, one per open file. Home: `top` in `meta.ts` = place among the six shown per drawer.
+- SEO (2027-01-02): each tool has `seoTitle` (the search it targets, per language); head tags come from `app/core/seo.ts`. Queries chosen by judgment: revise them with Search Console data. Sitemap submitted, Google said "couldn't read" (the file is valid): recheck in a few days.
 - No YouTube download; browser extension as a separate project.
 
 **Local skills** (in `.claude/skills/`, not in git): `emil-design-eng` for polish, `vercel-react-view-transitions` for the animated home → tool transition. To use in polishing after Task 10.

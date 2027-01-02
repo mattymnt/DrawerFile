@@ -3,7 +3,7 @@ import { assertUnique, getTool, searchTools, sortTools, toolPaths, toolsForFiles
 import type { ToolMeta, ToolText } from './types'
 
 const text = (slug: string, title: string, keywords: string[] = []): ToolText => ({
-  slug, title, keywords, description: `${title}.`, action: 'x', steps: ['a', 'b', 'c'], faq: [],
+  slug, title, keywords, seoTitle: title, description: `${title}.`, action: 'x', steps: ['a', 'b', 'c'], faq: [],
 })
 const fake = (id: string, accept: string[], multiple: boolean, title: string, keywords: string[] = []): ToolMeta => ({
   id, accept, multiple, category: 'image',
@@ -56,5 +56,13 @@ test('a drawer shows at most six most used tools, each with its own place', () =
     const tops = tools.filter((t) => t.category === category && t.top).map((t) => t.top!)
     expect(tops.length).toBeLessThanOrEqual(6)
     expect(new Set(tops).size).toBe(tops.length)
+  }
+})
+
+test('every tool has its own search title, short enough for a result page', () => {
+  for (const lang of ['it', 'en'] as const) {
+    const titles = tools.map((t) => t.text[lang].seoTitle)
+    expect(new Set(titles).size).toBe(tools.length)
+    for (const title of titles) expect(`${title} | DrawerFile`.length, title).toBeLessThanOrEqual(65)
   }
 })

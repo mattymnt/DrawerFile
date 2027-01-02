@@ -10,6 +10,7 @@ const meta: ToolMeta = {
     it: {
       slug: 'ordina-ruota-pagine-pdf',
       title: 'Organizza pagine PDF',
+      seoTitle: 'Ruotare, ordinare ed eliminare pagine PDF',
       description: 'Ruota, sposta ed elimina le pagine di un PDF',
       action: 'Crea il PDF',
       steps: ['Scegli un PDF', 'Ruota, sposta o elimina le pagine', 'Scarica il nuovo PDF'],
@@ -24,6 +25,7 @@ const meta: ToolMeta = {
     en: {
       slug: 'organize-pdf-pages',
       title: 'Organize PDF pages',
+      seoTitle: 'Rotate, reorder and delete PDF pages',
       description: 'Rotate, move and delete the pages of a PDF',
       action: 'Create the PDF',
       steps: ['Choose a PDF', 'Rotate, move or delete the pages', 'Download the new PDF'],

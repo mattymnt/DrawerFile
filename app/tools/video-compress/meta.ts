@@ -10,6 +10,7 @@ const meta: ToolMeta = {
     it: {
       slug: 'comprimi-video',
       title: 'Comprimi video',
+      seoTitle: 'Comprimere video MP4 online gratis',
       description: 'Riduci il peso di un video, scegliendo la qualità o la dimensione massima',
       action: 'Comprimi',
       steps: ['Scegli un video', 'Decidi qualità o dimensione', 'Scarica il risultato'],
@@ -23,6 +24,7 @@ const meta: ToolMeta = {
     en: {
       slug: 'compress-video',
       title: 'Compress video',
+      seoTitle: 'Compress MP4 video online free',
       description: 'Make a video lighter, choosing the quality or the maximum size',
       action: 'Compress',
       steps: ['Choose a video', 'Pick quality or size', 'Download the result'],

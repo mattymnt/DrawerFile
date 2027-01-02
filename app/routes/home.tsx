@@ -5,19 +5,15 @@ import { Link, useLocation, type MetaFunction } from 'react-router'
 import { DropZone } from '../components/DropZone'
 import { Page } from '../components/Layout'
 import { Preview } from '../components/Preview'
-import { pageUrl } from '../core/site'
-import { langFromPath, langs, t } from '../core/i18n'
+import { seo } from '../core/seo'
+import { langFromPath, t } from '../core/i18n'
 import { searchTools, sortTools, tools, toolsForFiles } from '../core/registry'
 import { getPendingFiles, setPendingFiles } from '../core/session'
 import type { Category } from '../core/types'
 
 export const meta: MetaFunction = ({ location }) => {
   const lang = langFromPath(location.pathname)
-  return [
-    { title: t(lang, 'tagline') },
-    { name: 'description', content: t(lang, 'intro') },
-    ...langs.map((l) => ({ tagName: 'link', rel: 'alternate', hrefLang: l, href: pageUrl(`/${l}/`) })),
-  ]
+  return seo(lang, { it: '/it/', en: '/en/' }, t(lang, 'tagline'), t(lang, 'intro'))
 }
 
 const icons = { image: Image, video: Video, audio: AudioLines, pdf: FileText }

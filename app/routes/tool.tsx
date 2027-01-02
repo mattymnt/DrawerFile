@@ -6,6 +6,7 @@ import { Compare } from '../components/Compare'
 import { DropZone } from '../components/DropZone'
 import { Page } from '../components/Layout'
 import { Picture, Preview } from '../components/Preview'
+import { seo } from '../core/seo'
 import { pageUrl } from '../core/site'
 import { assetSize, isCached } from '../core/assets'
 import { formatSize, uniqueNames, zipFiles } from '../core/download'
@@ -20,10 +21,17 @@ export const meta: MetaFunction = ({ location, params }) => {
   const lang = langFromPath(location.pathname)
   const tool = getTool(lang, params.slug!)
   if (!tool) return [{ title: t(lang, 'notFound') }]
+  const { seoTitle, title, description } = tool.text[lang]
+  const full = `${description}. ${t(lang, 'metaSuffix')}`
   return [
-    { title: tool.text[lang].title },
-    { name: 'description', content: tool.text[lang].description },
-    ...(['it', 'en'] as const).map((l) => ({ tagName: 'link', rel: 'alternate', hrefLang: l, href: pageUrl(`/${l}/${tool.text[l].slug}`) })),
+    ...seo(lang, { it: `/it/${tool.text.it.slug}`, en: `/en/${tool.text.en.slug}` }, seoTitle, full),
+    {
+      'script:ld+json': {
+        '@context': 'https://schema.org', '@type': 'WebApplication', name: title, description: full,
+        url: pageUrl(`/${lang}/${tool.text[lang].slug}`), inLanguage: lang, applicationCategory: 'UtilitiesApplication',
+        operatingSystem: 'Any', offers: { '@type': 'Offer', price: 0, priceCurrency: 'EUR' },
+      },
+    },
   ]
 }
 

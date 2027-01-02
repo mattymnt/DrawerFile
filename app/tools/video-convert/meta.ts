@@ -10,6 +10,7 @@ const meta: ToolMeta = {
     it: {
       slug: 'converti-video',
       title: 'Converti video',
+      seoTitle: 'Convertire video in MP4 o WebM online',
       description: 'Trasforma video MOV, MKV, WebM e MP4 in MP4, WebM, MOV o MKV',
       action: 'Converti',
       steps: ['Scegli un video', 'Decidi il formato', 'Scarica il risultato'],
@@ -23,6 +24,7 @@ const meta: ToolMeta = {
     en: {
       slug: 'convert-video',
       title: 'Convert video',
+      seoTitle: 'Convert video to MP4 or WebM online',
       description: 'Turn MOV, MKV, WebM and MP4 videos into MP4, WebM, MOV or MKV',
       action: 'Convert',
       steps: ['Choose a video', 'Pick the format', 'Download the result'],

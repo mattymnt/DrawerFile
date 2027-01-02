@@ -9,6 +9,7 @@ const meta: ToolMeta = {
     it: {
       slug: 'heic-in-jpg',
       title: 'HEIC in JPG',
+      seoTitle: 'Convertire HEIC in JPG online gratis',
       description: 'Trasforma le foto HEIC dell’iPhone in JPG che si aprono ovunque',
       action: 'Converti in JPG',
       steps: ['Scegli una o più foto HEIC', 'Regola la qualità se serve', 'Scarica i JPG'],
@@ -22,6 +23,7 @@ const meta: ToolMeta = {
     en: {
       slug: 'heic-to-jpg',
       title: 'HEIC to JPG',
+      seoTitle: 'HEIC to JPG converter, free and online',
       description: 'Turn iPhone HEIC photos into JPGs that open everywhere',
       action: 'Convert to JPG',
       steps: ['Choose one or more HEIC photos', 'Adjust quality if needed', 'Download the JPGs'],

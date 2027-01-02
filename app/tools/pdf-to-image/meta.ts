@@ -10,6 +10,7 @@ const meta: ToolMeta = {
     it: {
       slug: 'pdf-in-jpg',
       title: 'PDF in JPG',
+      seoTitle: 'Convertire PDF in JPG online gratis',
       description: 'Trasforma le pagine di un PDF in immagini JPG',
       action: 'Crea immagini',
       steps: ['Scegli un PDF', 'Indica le pagine, o lasciale tutte', 'Scarica le immagini, anche in un solo ZIP'],
@@ -22,6 +23,7 @@ const meta: ToolMeta = {
     en: {
       slug: 'pdf-to-jpg',
       title: 'PDF to JPG',
+      seoTitle: 'PDF to JPG converter, free and online',
       description: 'Turn the pages of a PDF into JPG images',
       action: 'Create images',
       steps: ['Choose a PDF', 'Pick the pages, or keep them all', 'Download the images, or a single ZIP'],

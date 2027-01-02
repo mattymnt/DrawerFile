@@ -10,6 +10,7 @@ const meta: ToolMeta = {
     it: {
       slug: 'video-in-gif',
       title: 'Video in GIF',
+      seoTitle: 'Da video a GIF online gratis',
       description: 'Trasforma un pezzo di video in una GIF animata',
       action: 'Crea GIF',
       steps: ['Scegli un video', 'Imposta inizio, fine e misura', 'Scarica la GIF'],
@@ -23,6 +24,7 @@ const meta: ToolMeta = {
     en: {
       slug: 'video-to-gif',
       title: 'Video to GIF',
+      seoTitle: 'Video to GIF converter, free and online',
       description: 'Turn part of a video into an animated GIF',
       action: 'Create GIF',
       steps: ['Choose a video', 'Set start, end and size', 'Download the GIF'],

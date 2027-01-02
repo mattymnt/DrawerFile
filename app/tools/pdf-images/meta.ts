@@ -9,6 +9,7 @@ const meta: ToolMeta = {
     it: {
       slug: 'estrai-immagini-pdf',
       title: 'Estrai immagini dal PDF',
+      seoTitle: 'Estrarre immagini da un PDF online',
       description: 'Salva le foto e le figure contenute in un PDF',
       action: 'Estrai le immagini',
       steps: ['Scegli un PDF', 'Avvia l’estrazione', 'Scarica le immagini, anche in un solo ZIP'],
@@ -22,6 +23,7 @@ const meta: ToolMeta = {
     en: {
       slug: 'extract-images-from-pdf',
       title: 'Extract images from PDF',
+      seoTitle: 'Extract images from a PDF online',
       description: 'Save the photos and pictures inside a PDF',
       action: 'Extract images',
       steps: ['Choose a PDF', 'Start the extraction', 'Download the images, also as one ZIP'],

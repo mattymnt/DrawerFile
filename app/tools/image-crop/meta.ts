@@ -10,6 +10,7 @@ const meta: ToolMeta = {
     it: {
       slug: 'ritaglia-immagine',
       title: 'Ritaglia e ruota',
+      seoTitle: 'Ritagliare e ruotare foto online gratis',
       description: 'Taglia i bordi di una foto e raddrizzala a scatti di 90 gradi',
       action: 'Ritaglia',
       steps: ['Scegli un’immagine', 'Ruota e sistema il riquadro', 'Scarica il risultato'],
@@ -22,6 +23,7 @@ const meta: ToolMeta = {
     en: {
       slug: 'crop-image',
       title: 'Crop and rotate',
+      seoTitle: 'Crop and rotate photos online free',
       description: 'Trim the edges of a photo and turn it in 90-degree steps',
       action: 'Crop',
       steps: ['Choose an image', 'Rotate and adjust the box', 'Download the result'],

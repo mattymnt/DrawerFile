@@ -1,7 +1,8 @@
 import type { Lang } from './types'
 
 const it = {
-  tagline: 'Strumenti gratuiti per i tuoi file',
+  tagline: 'Strumenti gratuiti per PDF, immagini e video',
+  metaSuffix: 'Gratis e senza registrazione: il file resta sul tuo dispositivo.',
   intro: 'Immagini, video, audio e PDF. I file restano sul tuo dispositivo.',
   drop: 'Butta dentro un file',
   free: 'Gratis, senza registrazione. I file restano sul tuo dispositivo.',
@@ -91,7 +92,8 @@ const it = {
 }
 export type MessageKey = keyof typeof it
 const en: Record<MessageKey, string> = {
-  tagline: 'Free tools for your files',
+  tagline: 'Free tools for PDF, images and video',
+  metaSuffix: 'Free, no sign-up: your file stays on your device.',
   intro: 'Images, video, audio and PDF. Your files stay on your device.',
   drop: 'Drop a file in',
   free: 'Free, no sign-up. Your files stay on your device.',

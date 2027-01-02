@@ -10,6 +10,7 @@ const meta: ToolMeta = {
     it: {
       slug: 'jpg-in-pdf',
       title: 'JPG in PDF',
+      seoTitle: 'Da JPG a PDF: unire foto in un PDF gratis',
       description: 'Unisci foto e immagini in un solo PDF, nell’ordine che vuoi',
       action: 'Crea PDF',
       steps: ['Scegli una o più immagini', 'Mettile in ordine e scegli la pagina', 'Scarica il PDF'],
@@ -22,6 +23,7 @@ const meta: ToolMeta = {
     en: {
       slug: 'jpg-to-pdf',
       title: 'JPG to PDF',
+      seoTitle: 'JPG to PDF: combine images into one PDF free',
       description: 'Put photos and images into a single PDF, in the order you want',
       action: 'Create PDF',
       steps: ['Choose one or more images', 'Order them and pick the page', 'Download the PDF'],

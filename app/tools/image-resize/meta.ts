@@ -10,6 +10,7 @@ const meta: ToolMeta = {
     it: {
       slug: 'ridimensiona-immagine',
       title: 'Ridimensiona immagine',
+      seoTitle: 'Ridimensionare immagini e foto online gratis',
       description: 'Cambia le misure di una foto in pixel, in percentuale o con un formato pronto',
       action: 'Ridimensiona',
       steps: ['Scegli una o più immagini', 'Indica le misure o il formato', 'Scarica il risultato'],
@@ -22,6 +23,7 @@ const meta: ToolMeta = {
     en: {
       slug: 'resize-image',
       title: 'Resize image',
+      seoTitle: 'Resize images and photos online free',
       description: 'Change a photo’s size in pixels, by percentage or with a preset shape',
       action: 'Resize',
       steps: ['Choose one or more images', 'Set the size or the shape', 'Download the result'],

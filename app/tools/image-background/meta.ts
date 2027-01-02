@@ -10,6 +10,7 @@ const meta: ToolMeta = {
     it: {
       slug: 'rimuovi-sfondo',
       title: 'Rimuovi sfondo',
+      seoTitle: 'Rimuovere lo sfondo da una foto gratis',
       description: 'Togli lo sfondo da una foto e scarica un PNG trasparente o con un colore a scelta',
       action: 'Rimuovi sfondo',
       steps: ['Scegli una o più foto', 'Decidi se trasparente o colorato', 'Scarica il PNG'],
@@ -23,6 +24,7 @@ const meta: ToolMeta = {
     en: {
       slug: 'remove-background',
       title: 'Remove background',
+      seoTitle: 'Remove background from image for free',
       description: 'Cut the background out of a photo and download a PNG, transparent or with a color of your choice',
       action: 'Remove background',
       steps: ['Choose one or more photos', 'Pick transparent or a color', 'Download the PNG'],

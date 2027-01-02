@@ -9,6 +9,7 @@ const meta: ToolMeta = {
     it: {
       slug: 'converti-audio',
       title: 'Converti audio',
+      seoTitle: 'Convertire audio in MP3, WAV, OGG, FLAC online',
       description: 'Trasforma i file audio in MP3, WAV, FLAC o Ogg',
       action: 'Converti',
       steps: ['Scegli uno o più file audio', 'Decidi il formato', 'Scarica il risultato'],
@@ -22,6 +23,7 @@ const meta: ToolMeta = {
     en: {
       slug: 'convert-audio',
       title: 'Convert audio',
+      seoTitle: 'Convert audio to MP3, WAV, OGG or FLAC online',
       description: 'Turn audio files into MP3, WAV, FLAC or Ogg',
       action: 'Convert',
       steps: ['Choose one or more audio files', 'Pick the format', 'Download the result'],

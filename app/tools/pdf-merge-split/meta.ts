@@ -10,6 +10,7 @@ const meta: ToolMeta = {
     it: {
       slug: 'unisci-dividi-pdf',
       title: 'Unisci e dividi PDF',
+      seoTitle: 'Unire PDF e dividere PDF online gratis',
       description: 'Metti più PDF in uno solo, o dividine uno in più file',
       action: 'Unisci o dividi',
       steps: ['Scegli più PDF per unirli, o uno per dividerlo', 'Metti in ordine i file o indica gli intervalli', 'Scarica il risultato'],
@@ -23,6 +24,7 @@ const meta: ToolMeta = {
     en: {
       slug: 'merge-split-pdf',
       title: 'Merge and split PDF',
+      seoTitle: 'Merge PDF and split PDF online free',
       description: 'Put several PDFs into one, or split one into several files',
       action: 'Merge or split',
       steps: ['Choose several PDFs to merge, or one to split', 'Order the files or type the ranges', 'Download the result'],

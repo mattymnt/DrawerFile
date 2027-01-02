@@ -10,6 +10,7 @@ const meta: ToolMeta = {
     it: {
       slug: 'comprimi-immagine',
       title: 'Comprimi immagine',
+      seoTitle: 'Comprimere immagini JPG e PNG online gratis',
       description: 'Riduci il peso di foto JPG, PNG, WebP e AVIF senza cambiarne le dimensioni',
       action: 'Comprimi',
       steps: ['Scegli una o più immagini', 'Decidi il livello di qualità', 'Confronta e scarica'],
@@ -23,6 +24,7 @@ const meta: ToolMeta = {
     en: {
       slug: 'compress-image',
       title: 'Compress image',
+      seoTitle: 'Compress JPG and PNG images online free',
       description: 'Make JPG, PNG, WebP and AVIF photos lighter without changing their size',
       action: 'Compress',
       steps: ['Choose one or more images', 'Pick a quality level', 'Compare and download'],

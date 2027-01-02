@@ -9,6 +9,7 @@ const meta: ToolMeta = {
     it: {
       slug: 'password-pdf',
       title: 'Password PDF',
+      seoTitle: 'Proteggere PDF con password o toglierla',
       description: 'Proteggi un PDF con una password, o toglila se la conosci',
       action: 'Applica',
       steps: ['Scegli il PDF', 'Scegli se aggiungere o togliere la password e scrivila', 'Scarica il nuovo PDF'],
@@ -22,6 +23,7 @@ const meta: ToolMeta = {
     en: {
       slug: 'pdf-password',
       title: 'PDF password',
+      seoTitle: 'Password protect a PDF or remove it',
       description: 'Protect a PDF with a password, or remove it if you know it',
       action: 'Apply',
       steps: ['Choose the PDF', 'Choose whether to add or remove the password, and type it', 'Download the new PDF'],

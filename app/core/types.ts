@@ -24,6 +24,7 @@ export type ProcessFn<O> = (files: File[], options: O, onProgress: OnProgress) =
 export interface ToolText {
   slug: string
   title: string
+  seoTitle: string // what people search for: page title, without the site name
   description: string
   action: string // text of the start button
   steps: [string, string, string]

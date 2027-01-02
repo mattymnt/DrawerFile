@@ -29,6 +29,7 @@ const meta: ToolMeta = {
     it: {
       slug: 'immagine-bianco-e-nero',
       title: 'Immagine in bianco e nero',
+      seoTitle: 'Immagine in bianco e nero online',
       description: 'Togli i colori da foto JPG, PNG e WebP',
       action: 'Togli i colori',
       steps: ['Scegli una o più immagini', 'Decidi la qualità', 'Scarica il risultato'],
@@ -38,6 +39,7 @@ const meta: ToolMeta = {
     en: {
       slug: 'black-and-white-image',
       title: 'Black and white image',
+      seoTitle: 'Black and white image online',
       description: 'Remove the colors from JPG, PNG and WebP photos',
       action: 'Remove colors',
       steps: ['Choose one or more images', 'Pick the quality', 'Download the result'],

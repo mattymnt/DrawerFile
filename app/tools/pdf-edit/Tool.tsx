@@ -38,7 +38,8 @@ function Editor({ view, value, onChange, lang }: Props & { view: PdfView }) {
   const [page, setPage] = useState(0)
   const [selected, setSelected] = useState<string>()
   const [mode, setMode] = useState<Mode>('select')
-  const [signing, setSigning] = useState(false)
+  // a new number each time: pressed again before the old dialog has reported closing, it still opens
+  const [signing, setSigning] = useState(0)
   const [zoom, setZoom] = useState(1)
   const root = useRef<HTMLDivElement>(null)
   const picker = useRef<HTMLInputElement>(null)
@@ -93,11 +94,12 @@ function Editor({ view, value, onChange, lang }: Props & { view: PdfView }) {
     })
     return id
   }
-  const fill = (annotation: number, value: string | boolean, others: number[]) => {
-    const entry = (a: number, v: string | boolean): Edit => ({ id: `field-${page}-${a}`, page, kind: 'field', annotation: a, value: v })
-    const next = [entry(annotation, value), ...others.map((a) => entry(a, false))]
-    change([...edits.filter((e) => !next.some((n) => n.id === e.id)), ...next], `field-${page}-${annotation}`)
+  const fill = (changes: [number, string | boolean][]) => {
+    const next = changes.map(([annotation, value]): Edit => ({ id: `field-${page}-${annotation}`, page, kind: 'field', annotation, value }))
+    change([...edits.filter((e) => !next.some((n) => n.id === e.id)), ...next], next[0].id)
   }
+  const latest = useRef<typeof add>(null)
+  latest.current = add
   const addText = (x: number, y: number) => {
     flushSync(() => setMode('select'))
     add((base) => ({ ...base, kind: 'text', x, y, text: t.text, size: 14, color: '#000000', family: 'sans', bold: false, italic: false }))
@@ -114,7 +116,7 @@ function Editor({ view, value, onChange, lang }: Props & { view: PdfView }) {
     const h = bitmap.height * scale
     bitmap.close()
     setMode('select')
-    const id = add((base) => ({ ...base, kind: 'image', rect: { x: (size.width - w) / 2, y: (size.height - h) / 2, w, h }, file, signature }))
+    const id = latest.current!((base) => ({ ...base, kind: 'image', rect: { x: (size.width - w) / 2, y: (size.height - h) / 2, w, h }, file, signature }))
     document.getElementById(`edit-${id}`)?.focus()
   }
   const addMark = (kind: 'highlight' | 'pen' | 'rect' | 'line', points: Points) => {
@@ -172,7 +174,7 @@ function Editor({ view, value, onChange, lang }: Props & { view: PdfView }) {
         t={t} mode={mode} zoom={zoom} canUndo={history.past.length > 0} canRedo={history.future.length > 0}
         onMode={choose}
         onImage={() => picker.current!.click()}
-        onSignature={() => setSigning(true)}
+        onSignature={() => setSigning((n) => n + 1)}
         onUndo={() => step(undo)}
         onRedo={() => step(redo)}
         onZoom={(by) => setZoom((z) => Math.min(2, Math.max(0.5, z + by)))}
@@ -193,7 +195,7 @@ function Editor({ view, value, onChange, lang }: Props & { view: PdfView }) {
         <p role="status" className="font-semibold tabular-nums">{t.page} {page + 1} {t.of} {view.pageCount}</p>
         {arrow(t.next, ChevronRight, page + 1)}
       </div>
-      {signing && <SignatureDialog t={t} onDone={(file) => addImage(file, true)} onClose={() => setSigning(false)} />}
+      {signing > 0 && <SignatureDialog key={signing} t={t} onDone={(file) => addImage(file, true)} onClose={() => setSigning(0)} />}
       <ObjectList edits={edits.filter(isAddition)} selected={selected} t={t} onPick={(e) => { setPage(e.page); setSelected(e.id) }} onDelete={remove} />
     </div>
   )

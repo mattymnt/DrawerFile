@@ -41,6 +41,7 @@ test('add a text with the mouse, drag it, make it bigger and save', async ({ pag
   await page.getByLabel('Testo da scrivere').fill('Ciao')
   await page.getByLabel('Grandezza').fill('20')
   const object = button(page, 'Testo «Ciao»')
+  await object.scrollIntoViewIfNeeded() // the mouse only reaches what is in the window
   const from = (await object.boundingBox())!
   await page.mouse.move(from.x + 5, from.y + 5)
   await page.mouse.down()

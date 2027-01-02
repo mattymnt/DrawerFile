@@ -205,11 +205,17 @@ export function takePixels(engine: WrappedPdfiumModule, bitmap: number) {
   }
 }
 
-export type Field = { annotation: number; name: string; kind: 'text' | 'multiline' | 'checkbox' | 'radio' | 'select'; rect: Rect; value: string | boolean; options?: string[]; readOnly: boolean }
+export type Field = { annotation: number; name: string; kind: 'text' | 'multiline' | 'checkbox' | 'radio' | 'select'; rect: Rect; value: string | boolean; options?: string[]; readOnly: boolean
+  /** the tooltip of the file, a better name for people */
+  label?: string
+  /** checkboxes and radios: what ticking this one means */
+  on?: string
+  maxLength?: number }
 
 const KINDS: Record<number, Field['kind']> = { 2: 'checkbox', 3: 'radio', 4: 'select', 5: 'select', 6: 'text' }
 const READ_ONLY = 1
 const MULTILINE = 1 << 12
+const NOT_SHOWN = 2 | 32 // annotation flags Hidden and NoView
 
 /** Runs with the form environment that PDFium needs to read and write fields. */
 export function withForm<T>(pdf: PdfFile, work: (form: number) => T): T {
@@ -235,6 +241,14 @@ export function readText(engine: WrappedPdfiumModule, call: (buffer: number, siz
   })
 }
 
+/** shortcut: only a limit written on the widget itself (PDFium can't reach the field above it); saving still applies it. */
+function maxLength(engine: WrappedPdfiumModule, annot: number): number | undefined {
+  return scratch(engine, (m) => {
+    const out = m.alloc(4)
+    return engine.FPDFAnnot_GetNumberValue(annot, 'MaxLen', out) ? engine.pdfium.HEAPF32[out >> 2] : undefined
+  })
+}
+
 /** The fields of a page, in the order of the file; buttons that only run actions and signatures are left out. */
 export function formFields(pdf: PdfFile, index: number): Field[] {
   const { engine } = pdf
@@ -244,7 +258,7 @@ export function formFields(pdf: PdfFile, index: number): Field[] {
       for (let i = 0; i < engine.FPDFPage_GetAnnotCount(page); i++) {
         const annot = engine.FPDFPage_GetAnnot(page, i)
         let kind = KINDS[engine.FPDFAnnot_GetFormFieldType(form, annot)]
-        if (kind) {
+        if (kind && !(engine.FPDFAnnot_GetFlags(annot) & NOT_SHOWN)) {
           const flags = engine.FPDFAnnot_GetFormFieldFlags(form, annot)
           if (kind === 'text' && flags & MULTILINE) kind = 'multiline'
           const box = scratch(engine, (m) => {
@@ -253,18 +267,22 @@ export function formFields(pdf: PdfFile, index: number): Field[] {
             const [l, t, r, b] = engine.pdfium.HEAPF32.subarray(out >> 2, (out >> 2) + 4)
             return { l, t, r, b }
           })
+          const toggle = kind === 'checkbox' || kind === 'radio'
+          const options = kind === 'select' ? Array.from({ length: engine.FPDFAnnot_GetOptionCount(form, annot) }, (_, o) => readText(engine, (to, size) => engine.FPDFAnnot_GetOptionLabel(form, annot, o, to, size))) : undefined
           found.push({
             annotation: i,
             kind,
             box,
             name: readText(engine, (to, size) => engine.FPDFAnnot_GetFormFieldName(form, annot, to, size)),
-            value: kind === 'checkbox' || kind === 'radio'
-              // the widget's state as drawn: IsChecked says no on files just filled in
+            label: readText(engine, (to, size) => engine.FPDFAnnot_GetFormFieldAlternateName(form, annot, to, size)) || undefined,
+            // the widget's state as drawn: IsChecked says no on files just filled in
+            value: toggle
               ? !['', 'Off'].includes(readText(engine, (to, size) => engine.FPDFAnnot_GetStringValue(annot, 'AS', to, size)))
-              : readText(engine, (to, size) => engine.FPDFAnnot_GetFormFieldValue(form, annot, to, size)),
-            options: kind === 'select'
-              ? Array.from({ length: engine.FPDFAnnot_GetOptionCount(form, annot) }, (_, o) => readText(engine, (to, size) => engine.FPDFAnnot_GetOptionLabel(form, annot, o, to, size)))
-              : undefined,
+              // a list keeps a code in the file: what is chosen is shown by its label
+              : options?.find((_, o) => engine.FPDFAnnot_IsOptionSelected(form, annot, o)) ?? readText(engine, (to, size) => engine.FPDFAnnot_GetFormFieldValue(form, annot, to, size)),
+            on: toggle ? readText(engine, (to, size) => engine.EPDFAnnot_GetButtonExportValue(annot, to, size)) : undefined,
+            maxLength: maxLength(engine, annot),
+            options,
             readOnly: !!(flags & READ_ONLY),
           })
         }

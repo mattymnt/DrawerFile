@@ -45,3 +45,35 @@ export function missingLetters(font: Uint8Array, text: string): string {
   })
   return [...new Set(missing)].join('')
 }
+
+/** Width of a text at a size, from the font's own advances (cmap format 4 is enough for these fonts). */
+export function widthOf(font: Uint8Array, text: string, size: number): number {
+  const view = new DataView(font.buffer, font.byteOffset, font.byteLength)
+  const em = view.getUint16(table(view, 'head') + 18)
+  const metricsCount = view.getUint16(table(view, 'hhea') + 34)
+  const hmtx = table(view, 'hmtx')
+  const cmap = table(view, 'cmap')
+  let at = 0
+  for (let i = 0; i < view.getUint16(cmap + 2); i++) {
+    const found = cmap + view.getUint32(cmap + 8 + i * 8)
+    if (view.getUint16(found) === 4) at = found
+  }
+  const n = view.getUint16(at + 6) / 2
+  const glyph = (code: number) => {
+    for (let s = 0; s < n; s++) {
+      if (code > view.getUint16(at + 14 + s * 2)) continue
+      const start = view.getUint16(at + 16 + n * 2 + s * 2)
+      if (code < start) return 0
+      const delta = view.getUint16(at + 16 + n * 4 + s * 2)
+      const where = at + 16 + n * 6 + s * 2
+      const offset = view.getUint16(where)
+      if (!offset) return (code + delta) & 0xffff
+      const id = view.getUint16(where + offset + (code - start) * 2)
+      return id && (id + delta) & 0xffff
+    }
+    return 0
+  }
+  let units = 0
+  for (const letter of text) units += view.getUint16(hmtx + 4 * Math.min(glyph(letter.codePointAt(0)!), metricsCount - 1))
+  return (units / em) * size
+}

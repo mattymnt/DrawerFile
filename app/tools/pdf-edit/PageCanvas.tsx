@@ -22,8 +22,8 @@ type Props = {
   /** a drag with a drawing tool: every point for the pen, first and last for the rest */
   onDraw(points: Points): void
   onMove(id: string, dx: number, dy: number, tag?: string): void
-  /** the values typed in the fields; `others`: the radios of the same group, now off */
-  onField(annotation: number, value: string | boolean, others: number[]): void
+  /** a value typed in a field, with what it changes in the other fields of the same name */
+  onField(changes: [number, string | boolean][]): void
 }
 
 export function PageCanvas({ view, index, edits, selected, mode, zoom, t, onSelect, onPlace, onDraw, onMove, onField }: Props) {
@@ -131,7 +131,11 @@ export function PageCanvas({ view, index, edits, selected, mode, zoom, t, onSele
             value={valueOf(field)}
             scale={scale}
             off={mode !== 'select'}
-            onChange={(value) => onField(field.annotation, value, field.kind === 'radio' ? fields.filter((f) => f.name === field.name && f !== field).map((f) => f.annotation) : [])}
+            onChange={(value) => onField([
+              [field.annotation, value],
+              // one field in several places: same text; boxes with different meanings exclude each other
+              ...fields.filter((f) => f.name === field.name && f !== field).map((f): [number, string | boolean] => [f.annotation, typeof value === 'boolean' ? value && f.on === field.on : value]),
+            ])}
           />
         ))}
         {edits.filter(isAddition).map((original) => {
@@ -192,7 +196,7 @@ function FieldInput({ field, value, scale, off, onChange }: { field: Field; valu
   const { x, y, w, h } = field.rect
   const toggle = field.kind === 'checkbox' || field.kind === 'radio'
   const common = {
-    'aria-label': field.name,
+    'aria-label': field.label ?? field.name,
     disabled: field.readOnly,
     className: `absolute m-0 border border-[#1d4ed8] bg-white p-0 text-black accent-black ${off ? 'pointer-events-none' : ''}`,
     style: { left: x * scale, top: y * scale, width: w * scale, height: h * scale, fontSize: Math.min(12, h * 0.65) * scale, fontFamily: 'Arimo, sans-serif' },
@@ -200,7 +204,7 @@ function FieldInput({ field, value, scale, off, onChange }: { field: Field; valu
   }
   if (toggle) return <input {...common} type={field.kind as 'checkbox' | 'radio'} name={`field-${field.name}`} checked={value === true} onChange={(e) => onChange(e.target.checked)} />
   const text = String(value)
-  if (field.kind === 'multiline') return <textarea {...common} value={text} onChange={(e) => onChange(e.target.value)} />
+  if (field.kind === 'multiline') return <textarea {...common} value={text} maxLength={field.maxLength} onChange={(e) => onChange(e.target.value)} />
   if (field.kind === 'select') {
     return (
       <select {...common} value={text} onChange={(e) => onChange(e.target.value)}>
@@ -209,7 +213,7 @@ function FieldInput({ field, value, scale, off, onChange }: { field: Field; valu
       </select>
     )
   }
-  return <input {...common} type="text" value={text} onChange={(e) => onChange(e.target.value)} />
+  return <input {...common} type="text" value={text} maxLength={field.maxLength} onChange={(e) => onChange(e.target.value)} />
 }
 
 const boxOf = ([[x1, y1], [x2, y2] = [x1, y1]]: Points) => ({ x: Math.min(x1, x2), y: Math.min(y1, y2), width: Math.abs(x2 - x1), height: Math.abs(y2 - y1) })
